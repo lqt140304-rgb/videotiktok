@@ -1,0 +1,81 @@
+# BÀN GIAO: Video TikTok "Nồi cơm điện: vì sao tự nhảy nút?"
+
+Tài liệu cho **session Claude Code chạy local trên máy Windows của người dùng**, nhận tiếp việc từ session cloud.
+Repo: `lqt140304-rgb/videotiktok` · nhánh **`claude/practical-brahmagupta-i0bpe9`** · thư mục làm việc **`D:\video\videotiktok`**
+
+---
+
+## 1. Về người dùng và cách làm việc (đọc kỹ)
+- Giao tiếp **tiếng Việt**. Người dùng không rành dòng lệnh: chạy hộ, đừng bắt họ gõ lệnh.
+- **Ổ C gần đầy.** Mọi thứ (repo, Blender, khung hình, cache) để trên **ổ D**. Không cài phần mềm lên C nếu không hỏi trước.
+- Muốn làm theo **phiên nhỏ**: mỗi bước xong thì gửi ảnh hoặc video xem trước, chờ duyệt rồi mới làm tiếp. Thích **lên kế hoạch kỹ trước khi làm**.
+- **Yêu cầu đã chốt về hình ảnh** (rút từ video quạt làm trước, video đó bị chê):
+  1. **Không cắt cảnh.** Một cú máy liền mạch, chuyển ý bằng zoom hoặc di chuyển máy.
+  2. **Bắt buộc có X-ray** nhìn xuyên vào trong, nhưng **chia rõ từng phần, tránh rối mắt**: mỗi bộ phận một màu riêng; bộ phận không được nhắc tới thì mờ đi.
+  3. Bộ phận phải **nằm đúng vị trí trong sản phẩm**, không tách rời như video quạt.
+  4. Mô hình **không được sơ sài**. Bảng điều khiển nồi làm theo ảnh mẫu người dùng gửi: gờ nhựa trắng đỉnh vòm, huy hiệu tròn xám có COOK/WARM (ở đây là NẤU/Ủ), khe gạt phía dưới.
+- **Số liệu kênh:** 2.000 lượt xem thì 60% còn ở giây 2, chỉ 30% còn ở giây 6. **6 giây đầu là quan trọng nhất.** Khung hình đầu phải có chuyển động, không có giây im lặng nào.
+- Giọng đọc: **VieNeu-TTS, giọng "Hải Đăng"**, đọc từng câu riêng để ngữ điệu tự nhiên.
+- **Đã chốt:** nồi cơ trắng hoa văn sen hồng; bếp quê miền Bắc có bếp củi; **tắt** volumetric; **có** mặt cắt ở đoạn cần gạt.
+
+## 2. Môi trường trên máy người dùng
+| Thứ | Trạng thái |
+|---|---|
+| Blender 5.3.0 bản portable | `D:\video\blender\blender-5.3.0-windows-x64\blender.exe` (bản cài bằng winget lỗi 1603 nên dùng bản này) |
+| Python 3.12 | Có, lệnh `python` |
+| ffmpeg | Có, Gyan build 9.1, nằm trong PATH |
+| Git | **ĐÃ GỠ.** Muốn cập nhật repo: tải ZIP của nhánh, hoặc hỏi người dùng có muốn cài lại Git không |
+| Repo hiện tại | `D:\video\videotiktok`: **bản cũ, chưa có thư mục `noicom/`** → phải tải bản mới (xem mục 6) |
+| GPU | Có. Video quạt render EEVEE mất **0,7–0,8 giây/khung** ở 1080x1920 |
+
+## 3. Bài học từ lỗi đã gặp (đừng lặp lại)
+- File `.blend` từng chứa đường dẫn tuyệt đối Linux (`/home/user/...`). Trên Windows, Blender hiểu thành `C:\home\...` và ghi khung hình nhầm sang ổ C. **Luôn render với `-o "//frames/f_"`** (đường dẫn tương đối theo file .blend). Script đã sửa nhưng vẫn nên truyền `-o`.
+- Từng xoá mất khung hình đã render do chạy `Remove-Item` sau khi `Move-Item` bị lỗi. **Kiểm tra số file trước khi xoá.**
+- Trong PowerShell, chạy file .exe có dấu cách trong đường dẫn phải dùng `& "đường dẫn"`.
+- `finish.py` chạy ffmpeg với `cwd=build` để tránh lỗi dấu `:` của ổ đĩa trong filter `ass`. Đừng đổi lại.
+- Nếu `import bmesh` lỗi khi chạy bpy dạng module: phải `import bpy` trước.
+
+## 4. Cấu trúc dự án nồi cơm (`noicom/`)
+| File | Vai trò |
+|---|---|
+| `STORYBOARD.md` | Kịch bản, bảng thời gian, cú máy theo từng đoạn |
+| `DESIGN.md` | **Thiết kế chi tiết** (bắt buộc đọc): kích thước nồi, 14 bộ phận bên trong và màu mã, mặt bằng bếp, 3 lớp X-ray, bảng điểm máy quay, chuyển động |
+| `script.json` | Lời đọc 10 đoạn (beat), có `temp` cho nhiệt kế |
+| `tts.py` | Tạo `build/narration.wav` và `build/timeline.json`. Cần VieNeu, **đã chạy xong, không cần chạy lại** trừ khi đổi lời |
+| `make_textures.py` | Vẽ hoa văn sen, tạo `assets/lotus_band.png` (cần Pillow) |
+| `cooker.py` | `build_cooker(location)`: dựng nồi. Vật liệu `xr_mat` có các node Value `xray` (trong suốt), `xcode` (màu mã), `glow` |
+| `kitchen.py` | `build_kitchen()`: dựng bếp, collection "Kitchen", trả về lights/materials/fire_light |
+| `scene.py` | **Ghép toàn bộ**: trạng thái X-ray theo beat (`STATES`), sự kiện (`pop`, nước cạn, mặt cắt, lưỡng kim), hơi nước volume, máy quay `CAM` (13 điểm) → `build/noicom.blend` |
+| `finish.py` | Ghép video: phụ đề từng chữ (vị trí theo beat), nhiệt kế, chữ "103°C" ở hook, nhãn bộ phận, SFX → `build/final.mp4` |
+| `assets/sfx/` | Hiệu ứng âm thanh tự tổng hợp (click, whoosh, boil, fire) và `make_sfx.py` |
+| `preview_cooker.py`, `preview_kitchen.py` | Render ảnh xem trước riêng nồi / riêng bếp |
+| `preview_noi_v2.png`, `preview_bep_v1.png` | Ảnh xem trước người dùng đã xem |
+
+Timeline (giây): hook 0–1.8 · hook2 2.3–6.2 · history 6.7–10.5 · xray 11–13.9 · plate 14.4–18.4 · water 18.8–24.3 · magnet 24.8–28.3 · curie 28.7–35.5 · keepwarm 35.9–40 · outro 40.5–46.7. Tổng 1.430 khung, 30 khung/giây.
+
+## 5. Tiến độ
+| Phiên | Trạng thái |
+|---|---|
+| 1. Kịch bản, giọng, storyboard | ✅ Đã duyệt |
+| 2. Dựng nồi | ✅ Bản 2 đã gửi. Còn rối mắt ở X-ray (nước và lòng nồi che bộ phận). Đã tăng mức mờ lên 0.88 nhưng **chưa kiểm tra** |
+| 3. Dựng bếp | ✅ Bản 1 đã gửi. Hạn chế: bóng song cửa còn nhạt (`sun.data.energy=14`), cảnh ngoài cửa sổ hơi hoạt hình, vệt khói thành mảng, chạn bát/chum/rổ chưa được kiểm tra trong khung hình |
+| 4. Ghép, X-ray, chuyển động, máy quay | 🟡 `scene.py` dựng được (chạy dưới 4 giây). **CHƯA XEM KHUNG NÀO.** Session cloud quá chậm để render kiểm tra |
+| 5. Lớp phủ và âm thanh | 🟡 `finish.py` đã test với khung giả. **Toạ độ `LABELS` là giá trị tạm**, cần chỉnh theo khung thật |
+
+## 6. Việc cần làm tiếp (theo thứ tự)
+1. **Lấy code mới nhất** của nhánh về `D:\video\videotiktok` (ZIP: `https://github.com/lqt140304-rgb/videotiktok/archive/refs/heads/claude/practical-brahmagupta-i0bpe9.zip`, cần trình duyệt đã đăng nhập vì repo riêng tư). Giữ nguyên thư mục `D:\video\blender`.
+2. Dựng file cảnh: `& $B -b -P noicom\scene.py`, với `$B = "D:\video\blender\blender-5.3.0-windows-x64\blender.exe"`.
+3. **Render 12 khung mốc** (t = 0.5, 1.75, 4.5, 8.5, 13.5, 17, 22, 27, 31, 34.2, 38, 46 giây; khung = 1 + t×30), ghép thành một tấm ảnh, **tự xem bằng mắt** rồi kiểm tra:
+   - Máy quay có xuyên vào nồi, kệ hay tường không.
+   - Hook (0–2s) có thấy rõ nam châm, cần gạt, nút bật không.
+   - Mỗi đoạn X-ray đã đủ rõ chưa (chỉ bộ phận được nhắc tới nổi bật).
+   - Mặt cắt có hiện đúng không; vật liệu trên **EEVEE** có giống bản Cycles không (chưa ai kiểm tra EEVEE).
+   - Hơi nước có quá dày hay quá mỏng không.
+   Sửa trong `scene.py` (`CAM`, `STATES`), `cooker.py`, `kitchen.py`. Gửi tấm ảnh cho người dùng duyệt.
+4. Render bản nháp toàn bộ ở 50% độ phân giải để kiểm tra chuyển động, rồi gửi người dùng.
+5. Chỉnh `LABELS` (và `SUB_Y` nếu cần) trong `finish.py` theo khung thật.
+6. Render bản cuối: `& $B -b noicom\build\noicom.blend -o "//frames/f_" -a`, rồi `python noicom\finish.py --font "Arial"` → `noicom\build\final.mp4`.
+7. Commit và push lên nhánh trên (nếu có Git), hoặc báo người dùng.
+
+## 7. Ý tưởng đã đề xuất cho các tập sau
+Series "Bên trong đồ vật nhà Việt" (ấm siêu tốc, bình nóng lạnh, máy giặt, xe máy số…) dùng chung căn bếp/căn nhà 3D. Format "xưa và nay". Mỗi tập kết bằng một câu hỏi để kéo bình luận. Phụ đề căn thời gian từng chữ bằng WhisperX.
