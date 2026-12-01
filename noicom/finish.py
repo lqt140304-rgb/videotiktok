@@ -3,7 +3,7 @@
 Chạy:  python noicom/finish.py [--font "Arial"] [--music nhac.mp3]
 Ra:    noicom/build/final.mp4  (1080x1920, 30fps)
 
-Muốn chỉnh vị trí/thời điểm: sửa các dict SUB_Y, LABELS, THERMO, SFX ngay bên dưới.
+Muốn chỉnh vị trí/thời điểm: sửa các dict SUB_Y, ARROWS, CARDS, THERMO, SFX ngay bên dưới.
 """
 import argparse
 import json
@@ -18,16 +18,38 @@ W, H = 1080, 1920
 # ------------------------------------------------------------------ CẤU HÌNH
 # Vị trí dọc của phụ đề theo beat (toạ độ tâm chữ, màn 1080x1920).
 # Beat máy quay ở đáy nồi -> đẩy chữ lên 1/3 trên để không che hình.
+# Y=640 nằm dưới thẻ ý chính (y 250..~400) và trên vùng nhãn mũi tên thường gặp; nhãn mũi tên tự né băng phụ đề.
 SUB_Y_DEFAULT = 960
 SUB_Y = {"plate": 640, "magnet": 640, "curie": 640}
 
-# Nhãn bộ phận: beat -> (chữ, x, y của chữ, điểm mũi tên chỉ tới (tx, ty))
-LABELS = {
-    "plate": ("MÂM NHIỆT", 80, 1380, (470, 1180)),
-    "magnet": ("NAM CHÂM CẢM BIẾN", 80, 1380, (520, 1180)),
-    "curie": ("CẦN GẠT", 80, 1380, (500, 1200)),
-    "keepwarm": ("THANH LƯỠNG KIM", 80, 1380, (600, 1150)),
+# Mũi tên bám bộ phận (toạ độ lấy từ build/anchors.json do export_anchors.py xuất).
+# beat -> [(anchor, nhãn, màu RGB, từ_frac, đến_frac)]  (frac = tỉ lệ trong beat). Tối đa 2 mũi tên cùng lúc.
+ARROWS = {
+    "plate": [("plate", "MÂM NHIỆT", (242, 107, 26), 0.15, 1.0)],
+    "water": [("water", "NƯỚC SÔI", (26, 102, 242), 0.1, 1.0)],
+    "magnet": [("magnet", "NAM CHÂM", (0, 204, 242), 0.1, 1.0)],
+    "curie": [("magnet", "NAM CHÂM", (0, 204, 242), 0.0, 0.6),
+              ("lever", "CẦN GẠT", (255, 204, 13), 0.55, 0.85),
+              ("switch", "PHÍM NẤU BẬT", (255, 255, 255), 0.8, 1.0)],
+    "keepwarm": [("bimetal", "THANH LƯỠNG KIM", (166, 64, 242), 0.1, 1.0)],
 }
+ARROW_STEP = 1 / 15          # cập nhật 15 lần/giây
+LABEL_DX = 200               # nhãn lệch khỏi điểm neo (px)
+SAFE_X = (60, 920)           # vùng an toàn TikTok (cột phải ~140px là nút bấm)
+SAFE_Y = (240, 1500)         # trên ~12% thanh TikTok, dưới ~20% caption
+
+# Thẻ ý chính: beat -> (chữ, màu viền = màu bộ phận chính của beat). Hiện sau 0.8s kể từ đầu beat.
+CARDS = {
+    "plate": ("Điện → sợi đốt → nóng", (242, 107, 26)),
+    "water": ("Còn nước → kẹt ở 100°C", (26, 102, 242)),
+    "magnet": ("Lò xo ép nam châm sát đáy", (0, 204, 242)),
+    "curie": ("Quá 103°C → nam châm mất từ tính", (0, 204, 242)),
+    "keepwarm": ("Nóng cong · nguội duỗi", (166, 64, 242)),
+}
+CARD_DELAY = 0.8
+CARD_POS = (60, 250)         # góc trên trái; nhiệt kế bắt đầu x=740 nên thẻ (rộng <=620) kết thúc x<=680
+CARD_MAX_W = 620
+CARD_FS = 44
 
 # Nhiệt kế góc phải trên: khung (x, y, rộng, cao)
 THERMO = dict(x=740, y=110, w=290, h=330, step=0.1)
@@ -88,7 +110,8 @@ ass = [
     f"Style: Draw,{F},20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
     f"Style: Temp,{F},54,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,3,0,5,0,0,0,1",
     f"Style: Hook,{F},230,&H002832F0,&H000000FF,&H00FFFFFF,&H96000000,-1,0,0,0,100,100,0,0,1,10,6,5,0,0,0,1",
-    f"Style: Label,{F},46,&H00FFFFFF,&H000000FF,&H00000000,&H78000000,-1,0,0,0,100,100,2,0,1,4,2,1,0,0,0,1",
+    f"Style: Label,{F},46,&H00FFFFFF,&H000000FF,&H00000000,&H78000000,-1,0,0,0,100,100,1,0,1,4,2,4,0,0,0,1",
+    f"Style: Card,{F},44,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
     "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
 ]
 
@@ -165,24 +188,127 @@ for i_seg, seg in enumerate(segs):
         draw(s0, s1, circle(bulb_cx, bulb_cy, bulb_r), col, 0, 4)
         ev(s0, s1, "Temp", rf"{{\an5\pos({X + 185},{Y + TH / 2:.0f})\1c{col}}}{c:.0f}°C", 5)
 
-# 3. Nhãn bộ phận: chữ + gạch chân + đường kẻ chỉ vào bộ phận
-for beat, (text, x, y, (tx, ty)) in LABELS.items():
+# 3. Mũi tên bám bộ phận + nhãn
+ANCH = None
+_ap = BUILD / "anchors.json"
+if _ap.exists():
+    ANCH = json.load(open(_ap, encoding="utf-8"))
+else:
+    print("Cảnh báo: thiếu build/anchors.json -> bỏ qua mũi tên (chạy export_anchors.py)")
+
+LABEL_FS = 46
+
+
+def anchor_at(name, t):
+    arr = ANCH["anchors"].get(name)
+    if not arr:
+        return None
+    u = t * ANCH["fps"]
+    i = min(max(int(u), 0), len(arr) - 1)
+    j = min(i + 1, len(arr) - 1)
+    fr = u - int(u)
+    a_, b_ = arr[i], arr[j]
+    return (a_[0] + (b_[0] - a_[0]) * fr, a_[1] + (b_[1] - a_[1]) * fr, bool(a_[2] and b_[2]))
+
+
+def seg_poly(x0, y0, x1, y1, th=3.5):
+    dx, dy = x1 - x0, y1 - y0
+    ln = max((dx * dx + dy * dy) ** 0.5, 1)
+    px, py = -dy / ln * th / 2, dx / ln * th / 2
+    return (f"m {x0 + px:.0f} {y0 + py:.0f} l {x1 + px:.0f} {y1 + py:.0f} {x1 - px:.0f} {y1 - py:.0f} "
+            f"{x0 - px:.0f} {y0 - py:.0f}")
+
+
+if ANCH:
+    for beat, arrows in ARROWS.items():
+        seg = beats.get(beat)
+        if not seg:
+            continue
+        dur = seg["end"] - seg["start"]
+        sub_y = SUB_Y.get(beat, SUB_Y_DEFAULT)
+        for (an, text, rgb, f0, f1) in arrows:
+            ta, tb = seg["start"] + dur * f0, seg["start"] + dur * f1
+            n = max(1, int((tb - ta) / ARROW_STEP))
+            # phía đặt nhãn: chọn một lần theo vị trí trung bình của điểm neo
+            mid = anchor_at(an, (ta + tb) / 2)
+            if not mid:
+                continue
+            side = -1 if mid[0] > 540 else 1          # neo nửa phải -> nhãn sang trái
+            lw = len(text) * LABEL_FS * 0.68          # bề rộng chữ ước lượng (DejaVu/Arial in hoa đậm)
+            col = bgr(*rgb)
+            for k in range(n):
+                s0 = ta + k * (tb - ta) / n
+                s1 = ta + (k + 1) * (tb - ta) / n
+                p = anchor_at(an, (s0 + s1) / 2)
+                if not p or not p[2]:
+                    continue
+                fade = ""
+                if k == 0 and k == n - 1:
+                    fade = r"\fad(150,150)"
+                elif k == 0:
+                    fade = r"\fad(150,0)"
+                elif k == n - 1:
+                    fade = r"\fad(0,150)"
+                ax, ay = p[0], p[1]
+                ly = min(max(ay - 60, SAFE_Y[0] + 30), SAFE_Y[1] - 30)
+                # né băng phụ đề (cao ~ 150px quanh sub_y)
+                if abs(ly - sub_y) < 110:
+                    ly = sub_y + 120 if ly >= sub_y else sub_y - 120
+                if side < 0:
+                    ex = min(ax - LABEL_DX, SAFE_X[1])   # mép phải của nhãn
+                    ex = max(ex, SAFE_X[0] + lw)
+                    an_tag, lx, line_x = 6, ex, ex + 12
+                else:
+                    sx = max(ax + LABEL_DX, SAFE_X[0])   # mép trái của nhãn
+                    sx = min(sx, SAFE_X[1] - lw)
+                    an_tag, lx, line_x = 4, sx, sx - 12
+                ev(s0, s1, "Label", rf"{{\an{an_tag}\pos({lx:.0f},{ly:.0f})\1c{col}{fade}}}{text}", 7)
+                draw(s0, s1, seg_poly(ax, ay, line_x, ly, 3.5), col, 0, 7, fade)
+                draw(s0, s1, circle(ax, ay, 9), col, 0, 7, fade)
+                draw(s0, s1, circle(ax, ay, 14), bgr(0, 0, 0), 0xB0, 6, fade)
+
+# 4. Thẻ ý chính (hộp bo góc nền đen 70%, viền trái 8px màu bộ phận)
+CARD_LINE_H = int(CARD_FS * 1.25)
+
+
+def wrap(text, max_w):
+    cw = CARD_FS * 0.62
+    per = max(int(max_w / cw), 8)
+    lines, cur = [], ""
+    for wd in text.split(" "):
+        if cur and len(cur) + 1 + len(wd) > per:
+            lines.append(cur)
+            cur = wd
+        else:
+            cur = (cur + " " + wd).strip()
+    lines.append(cur)
+    return lines
+
+
+def rrect(x, y, w, h, r=16):
+    k = 0.5523 * r
+    return (f"m {x + r:.0f} {y:.0f} l {x + w - r:.0f} {y:.0f} b {x + w - r + k:.0f} {y:.0f} {x + w:.0f} {y + r - k:.0f} {x + w:.0f} {y + r:.0f} "
+            f"l {x + w:.0f} {y + h - r:.0f} b {x + w:.0f} {y + h - r + k:.0f} {x + w - r + k:.0f} {y + h:.0f} {x + w - r:.0f} {y + h:.0f} "
+            f"l {x + r:.0f} {y + h:.0f} b {x + r - k:.0f} {y + h:.0f} {x:.0f} {y + h - r + k:.0f} {x:.0f} {y + h - r:.0f} "
+            f"l {x:.0f} {y + r:.0f} b {x:.0f} {y + r - k:.0f} {x + r - k:.0f} {y:.0f} {x + r:.0f} {y:.0f}")
+
+
+for beat, (text, rgb) in CARDS.items():
     seg = beats.get(beat)
     if not seg:
         continue
-    t0, t1 = seg["start"] + 0.2, seg["end"]
-    fade = r"\fad(250,250)"
-    ev(t0, t1, "Label", rf"{{\an1\pos({x},{y}){fade}}}{text}", 6)
-    ul_w = len(text) * 30
-    draw(t0, t1, rect(x, y + 10, ul_w, 5), bgr(255, 225, 0), 0, 6, fade)
-    # đường kẻ mảnh từ đầu gạch chân tới bộ phận (vẽ dạng đa giác mảnh)
-    x0, y0 = x + ul_w, y + 12
-    dx, dy = tx - x0, ty - y0
-    ln = max((dx * dx + dy * dy) ** 0.5, 1)
-    px, py = -dy / ln * 2, dx / ln * 2
-    line = f"m {x0 + px:.0f} {y0 + py:.0f} l {tx + px:.0f} {ty + py:.0f} {tx - px:.0f} {ty - py:.0f} {x0 - px:.0f} {y0 - py:.0f}"
-    draw(t0, t1, line, bgr(255, 255, 255), 0x20, 6, fade)
-    draw(t0, t1, circle(tx, ty, 10), bgr(255, 225, 0), 0, 6, fade)
+    c0, c1 = seg["start"] + CARD_DELAY, seg["end"]
+    if c1 - c0 < 0.5:
+        continue
+    pad = 22
+    lines = wrap(text, CARD_MAX_W - 8 - 2 * pad)
+    tw = min(CARD_MAX_W - 8 - 2 * pad, max(len(l) for l in lines) * CARD_FS * 0.62)
+    bw, bh = 8 + 2 * pad + tw, 2 * pad - 6 + len(lines) * CARD_LINE_H
+    cx, cy = CARD_POS
+    fd = r"\fad(200,200)"
+    draw(c0, c1, rrect(cx, cy, bw, bh), bgr(0, 0, 0), 0x4D, 8, fd)          # nền đen 70%
+    draw(c0, c1, rect(cx, cy + 8, 8, bh - 16), bgr(*rgb), 0, 9, fd)          # viền trái 8px
+    ev(c0, c1, "Card", rf"{{\an7\pos({cx + 8 + pad},{cy + pad - 4}){fd}}}" + r"\N".join(lines), 10)
 
 (BUILD / "subs.ass").write_text("\n".join(ass), encoding="utf-8")
 
