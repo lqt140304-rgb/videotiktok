@@ -1,0 +1,74 @@
+{
+ "voice": "Hải Đăng",
+ "fps": 30,
+ "segments": [
+  {
+   "beat": "hook",
+   "temp": [
+    103,
+    103
+   ],
+   "text": "Nồi cơm điện không hề biết cơm đã chín."
+  },
+  {
+   "beat": "hook2",
+   "temp": null,
+   "text": "Vậy làm sao nó tự nhảy nút đúng lúc? Câu trả lời nằm ở một cục nam châm."
+  },
+  {
+   "beat": "history",
+   "temp": null,
+   "text": "Ông bà mình từng phải canh lửa nồi gang trên bếp củi, cho đến khi chiếc nồi này ra đời."
+  },
+  {
+   "beat": "xray",
+   "temp": null,
+   "text": "Nhìn xuyên qua lớp vỏ, bên trong chỉ có vài bộ phận rất đơn giản."
+  },
+  {
+   "beat": "plate",
+   "temp": [
+    25,
+    95
+   ],
+   "text": "Dưới đáy là mâm nhiệt. Dòng điện chạy qua sợi đốt, làm nóng cả lòng nồi."
+  },
+  {
+   "beat": "water",
+   "temp": [
+    100,
+    100
+   ],
+   "text": "Khi còn nước, nồi không thể nóng quá một trăm độ, vì nước sôi giữ nhiệt độ đứng yên. Đây chính là chìa khóa."
+  },
+  {
+   "beat": "magnet",
+   "temp": [
+    100,
+    100
+   ],
+   "text": "Ngay giữa đáy là cục nam châm đặc biệt, được lò xo đẩy áp sát vào nồi."
+  },
+  {
+   "beat": "curie",
+   "temp": [
+    100,
+    103
+   ],
+   "text": "Khi gạo hút hết nước, nhiệt độ vượt qua một trăm lẻ ba độ. Nam châm mất từ tính, rơi xuống, kéo cần gạt, và nút nấu bật lên."
+  },
+  {
+   "beat": "keepwarm",
+   "temp": [
+    103,
+    70
+   ],
+   "text": "Sau đó, một thanh kim loại kép tự cong lên khi nóng, duỗi ra khi nguội, giữ cơm luôn ấm."
+  },
+  {
+   "beat": "outro",
+   "temp": null,
+   "text": "Không chip, không cảm biến điện tử. Chỉ là nước, nhiệt độ, và một cục nam châm. Theo dõi để xem đồ vật tiếp theo nhé!"
+  }
+ ]
+}
