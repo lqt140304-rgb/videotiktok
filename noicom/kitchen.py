@@ -142,7 +142,7 @@ def _mat_wall():
     m.link(soot_sum.outputs[0], soot.inputs["Value"])
     soot_f = m.n("ShaderNodeMath", operation="MULTIPLY")
     m.link(soot.outputs[0], soot_f.inputs[0])
-    soot_f.inputs[1].default_value = 0.85
+    soot_f.inputs[1].default_value = 0.6
     c2 = m.mix(soot_f.outputs[0], c1, (0.07, 0.055, 0.045))
     m.link(c2, m.bsdf.inputs["Base Color"])
     m.set("Roughness", 0.95)
@@ -460,7 +460,7 @@ def _window(M):
     n = 7
     for i in range(n):
         x = w["x0"] + ww * (i + 1) / (n + 1)
-        _box(f"song_{i}", (0.035, 0.035, hh), (x, y, (w["z0"] + w["z1"]) / 2), M["wood_dark"], rot=(0, 0, math.radians(45)))
+        _box(f"song_{i}", (0.05, 0.05, hh), (x, y, (w["z0"] + w["z1"]) / 2), M["wood_dark"], rot=(0, 0, math.radians(45)))
     # 2 cánh cửa gỗ mở ra ngoài
     for side, x in ((-1, w["x0"] - 0.02), (1, w["x1"] + 0.02)):
         o = _box(f"canh_cua_{side}", (ww / 2, 0.03, hh), (0, 0, 0), M["wood_dark"])
@@ -666,7 +666,7 @@ def _lights():
     bpy.ops.object.light_add(type="SUN", location=(0.2, 3.0, 3.0))
     sun = _link(bpy.context.object)
     sun.name = "nang_chieu"
-    sun.data.energy = 6.0
+    sun.data.energy = 14.0
     sun.data.color = (1.0, 0.72, 0.44)
     sun.data.angle = math.radians(1.2)
     d = Vector((-0.15, -1.0, -0.42)).normalized()  # nắng xiên thấp ~22°, vệt song cửa rơi đúng lên kệ + nồi
@@ -678,7 +678,7 @@ def _lights():
     win.name = "anh_cua_so"
     win.data.shape = "RECTANGLE"
     win.data.size, win.data.size_y = WINDOW["x1"] - WINDOW["x0"], WINDOW["z1"] - WINDOW["z0"]
-    win.data.energy = 45
+    win.data.energy = 25
     win.data.color = (1.0, 0.82, 0.62)
     win.rotation_euler = (math.radians(-90), 0, 0)
     lights.append(win)
@@ -719,7 +719,7 @@ def build_kitchen():
         "wood": _mat_wood("go_ke", (0.20, 0.11, 0.05), (0.32, 0.19, 0.09), 4.0, "X"),
         "wood_dark": _mat_wood("go_dam", (0.09, 0.05, 0.025), (0.22, 0.12, 0.055), 8.0, "Z"),
         "wood_lid": _mat_wood("go_vung", (0.24, 0.15, 0.07), (0.45, 0.31, 0.16), 14.0, "Z"),
-        "sky": _mat_emit("troi_chieu", (1.0, 0.78, 0.5), 3.0),
+        "sky": _mat_emit("troi_chieu", (1.0, 0.8, 0.55), 6.0),
         "leaf": _mat_basic("la_cay", (0.06, 0.1, 0.03), 0.8),
         "aluminium": _mat_basic("nhom", (0.75, 0.75, 0.73), 0.32, 1.0),
         "men_lam": _mat_men_lam(),
