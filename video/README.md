@@ -1,6 +1,6 @@
 # Video: Vì sao quạt tự quay qua lại?
 
-Video dọc 1080x1920, 30fps, dài khoảng 76 giây, giọng đọc **Kim Thanh** (VieNeu-TTS).
+Video dọc 1080x1920, 30fps, dài khoảng 51 giây, giọng đọc **Hải Đăng** (VieNeu-TTS).
 
 ## Đã có sẵn trong repo
 - `build/narration.wav`: giọng đọc, đã tạo sẵn
