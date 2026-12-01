@@ -18,6 +18,15 @@ Repo: `lqt140304-rgb/videotiktok` · nhánh **`claude/practical-brahmagupta-i0bp
 - Giọng đọc: **VieNeu-TTS, giọng "Hải Đăng"**, đọc từng câu riêng để ngữ điệu tự nhiên.
 - **Đã chốt:** nồi cơ trắng hoa văn sen hồng; bếp quê miền Bắc có bếp củi; **tắt** volumetric; **có** mặt cắt ở đoạn cần gạt.
 
+## 1b. Cách chia việc giữa các model (người dùng yêu cầu)
+| Model | Vai trò | Ví dụ |
+|---|---|---|
+| **Opus** | **Bộ não:** lên kế hoạch, thiết kế, quyết định, xem và đánh giá ảnh render, viết prompt giao việc | Đọc ảnh 12 khung mốc rồi quyết định sửa gì; viết lại `STATES`/`CAM` |
+| **Sonnet** | **Tay chân:** làm việc có hướng dẫn rõ ràng (viết hoặc sửa code theo spec, chạy render, sửa lỗi) | Dựng thêm đồ vật trong bếp theo danh sách; render bản nháp; chỉnh `LABELS` theo toạ độ cho sẵn |
+| **Haiku** | **Việc rất đơn giản** | Pull/tải code, commit và push, đếm file, chép hoặc xoá thư mục, kiểm tra đường dẫn |
+
+Khi giao việc cho agent, chọn đúng model (`model: "sonnet"` hoặc `"haiku"`). Prompt giao việc phải tự đủ thông tin (file, mục tiêu, tiêu chí xong).
+
 ## 2. Môi trường trên máy người dùng
 | Thứ | Trạng thái |
 |---|---|
