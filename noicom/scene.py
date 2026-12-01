@@ -117,9 +117,19 @@ def apply_state(frame, st):
         m = M[k]
         if "xcode" in m.node_tree.nodes:
             nval(m, "xcode", frame, float(st["code"]))
-        layer2 = k in ("pot", "rice")
-        dim = st["shell"] and st["focus"] is not None and k not in st["focus"]
-        v = 1.0 if (layer2 and st["pot"]) else (0.88 if dim else 0.0)
+        foc = st["focus"]
+        dim = st["shell"] and foc is not None and k not in foc
+        if k in ("pot", "rice"):
+            if st["shell"] and foc is None:
+                v = 0.7
+            elif dim or st["pot"]:
+                v = 1.0
+            else:
+                v = 0.0
+        elif k == "water":
+            v = 0.9 if (st["shell"] and (foc is None or k not in foc)) else 0.0
+        else:
+            v = 0.88 if dim else 0.0
         nval(m, "xray", frame, v)
         nval(m, "glow", frame, float(st["glow"].get(k, 0.0)))
     for L in K["lights"]:
@@ -237,7 +247,7 @@ cam_d = bpy.data.cameras.new("may_quay"); cam_d.sensor_fit = "VERTICAL"
 cam = bpy.data.objects.new("may_quay", cam_d); sc.collection.objects.link(cam); sc.camera = cam
 tgt = bpy.data.objects.new("diem_nhin", None); sc.collection.objects.link(tgt)
 tr = cam.constraints.new("TRACK_TO"); tr.target = tgt; tr.track_axis = "TRACK_NEGATIVE_Z"; tr.up_axis = "UP_Y"
-cam_d.dof.use_dof = True; cam_d.dof.focus_object = tgt; cam_d.dof.aperture_fstop = 4.0
+cam_d.dof.use_dof = True; cam_d.dof.focus_object = tgt; cam_d.dof.aperture_fstop = 11.0
 
 
 def rel(x, y, z):
@@ -246,18 +256,18 @@ def rel(x, y, z):
 
 # (thời điểm, vị trí máy, điểm nhìn, tiêu cự mm) — theo bảng DESIGN.md D1
 CAM = [
-    (0.0, rel(0.17, -0.2, 0.05), rel(0, -0.02, 0.035), 38),
-    (1.8, rel(0.14, -0.25, 0.065), rel(0, -0.12, 0.05), 38),
+    (0.0, rel(0.30, -0.40, 0.10), rel(0, -0.06, 0.04), 60),
+    (1.8, rel(0.27, -0.42, 0.12), rel(0, -0.08, 0.04), 60),
     (T("hook2", 0.95), rel(0.5, -1.1, 0.55), rel(0, 0, 0.12), 30),
-    (T("history", 0.45), rel(0.25, -1.0, 0.55), STOVE, 30),
-    (T("history", 1.0), rel(0.18, -0.75, 0.32), rel(0, 0, 0.12), 35),
-    (T("xray", 0.95), rel(0.24, -0.42, 0.22), rel(0, 0, 0.1), 40),
-    (T("plate", 0.9), rel(0.3, -0.3, 0.045), rel(0, 0, 0.035), 40),
-    (T("water", 0.9), rel(0.12, -0.26, 0.33), rel(0, 0, 0.09), 40),
-    (T("magnet", 0.9), rel(0.19, -0.13, 0.05), rel(0, 0, 0.035), 40),
-    (T("curie", 0.55), rel(0.26, -0.16, 0.06), rel(0, -0.08, 0.03), 40),
-    (T("curie", 1.0), rel(0.2, -0.27, 0.08), rel(0, -0.15, 0.05), 42),
-    (T("keepwarm", 0.9), rel(0.3, 0.12, 0.08), rel(0.085, 0.045, 0.02), 42),
+    (T("history", 0.45), Vector((0.6, -1.0, 1.55)), STOVE, 30),
+    (T("history", 1.0), rel(0.3, -0.5, 0.25), rel(0, -0.02, 0.1), 55),
+    (T("xray", 0.95), rel(0.3, -0.45, 0.25), rel(0, 0, 0.1), 55),
+    (T("plate", 0.9), rel(0.4, -0.3, 0.12), rel(0, 0, 0.035), 60),
+    (T("water", 0.9), rel(0.2, -0.5, 0.3), rel(0, 0, 0.09), 55),
+    (T("magnet", 0.9), rel(0.38, -0.3, 0.1), rel(0, 0, 0.035), 60),
+    (T("curie", 0.55), rel(0.3, -0.4, 0.12), rel(0, -0.08, 0.03), 60),
+    (T("curie", 1.0), rel(0.3, -0.4, 0.14), rel(0, -0.1, 0.05), 60),
+    (T("keepwarm", 0.9), rel(0.55, 0.05, 0.25), rel(0.085, 0.045, 0.02), 60),
     (END_T, rel(0.9, -1.7, 0.78), rel(-0.25, 0.25, 0.0), 26),
 ]
 for t, loc, look, lens in CAM:
