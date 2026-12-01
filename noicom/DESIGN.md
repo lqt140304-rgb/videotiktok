@@ -180,9 +180,8 @@ Nhìn mặt cắt từ trên xuống dưới:
 - Nếu muốn đẹp hơn: thay vật liệu gỗ, gạch, vôi bằng texture **CC0 của Poly Haven** (tự do dùng thương mại).
 - **Ước tính render** trên máy bạn (đo ở video quạt: 0,8 giây mỗi khung): cảnh này phức tạp hơn nhiều, dự kiến **3–6 giây mỗi khung**. 1.400 khung tức là khoảng **1,5–2,5 tiếng**. Nếu bật tia nắng volumetric có thể gấp đôi. Đây là ước lượng, sẽ đo thật ở phiên 4.
 
-## G. CẦN BẠN CHỐT
-1. Kiểu nồi: **nồi cơ trắng hoa văn** (đề xuất), hay nồi điện tử hiện đại?
-2. Bếp: **quê miền Bắc, có bếp củi** (đề xuất), hay bếp thành phố tập thể?
-3. Hoa văn trên thân: hoa sen hồng / hoa mai vàng / không hoa văn?
-4. Tia nắng volumetric: bật (đẹp hơn, render lâu gấp đôi) hay tắt?
-5. Mặt cắt ở đoạn cần gạt: có hay không?
+## G. ĐÃ CHỐT
+1. Kiểu nồi: **nồi cơ trắng, hoa văn sen hồng**
+2. Bếp: **quê miền Bắc, có bếp củi**
+3. Tia nắng volumetric: **tắt** (thay bằng vệt nắng thường và bóng song cửa, render nhanh)
+4. Mặt cắt ở đoạn cần gạt: **có**
