@@ -336,7 +336,7 @@ def build():
     r.resolution_x, r.resolution_y = 1080, 1920
     r.use_motion_blur = True
     r.use_overwrite = False  # render tiếp được nếu bị ngắt
-    r.filepath = str(BUILD / "frames" / "f_")
+    r.filepath = "//frames/f_"  # tương đối với fan.blend, chạy được trên mọi máy
     r.image_settings.file_format = "PNG"
     sc.view_settings.view_transform = "Standard"
     if PREVIEW:
