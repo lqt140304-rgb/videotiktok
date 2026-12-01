@@ -5,3 +5,6 @@ video/build/final.mp4
 video/build/subs.ass
 *.blend1
 __pycache__/
+noicom/build/frames/
+noicom/build/final.mp4
+noicom/build/subs.ass
