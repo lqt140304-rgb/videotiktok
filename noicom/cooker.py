@@ -442,7 +442,7 @@ def set_state(P, xray=0, glow=None, focus=None, cut=False, popped=False):
     """xray: 0 đặc, 1 = vỏ trong suốt, 2 = cả lòng nồi trong suốt.
 
     Khi X-ray: bộ phận bên trong đổi sang màu mã riêng. Bộ phận KHÔNG nằm trong `focus`
-    bị làm mờ (ghost 65%) để mắt chỉ dồn vào 1-2 bộ phận đang được nói tới.
+    bị làm mờ (ghost 88%) để mắt chỉ dồn vào 1-2 bộ phận đang được nói tới.
     """
     M = P["mats"]
     for m in P["layer1"]:
@@ -453,7 +453,7 @@ def set_state(P, xray=0, glow=None, focus=None, cut=False, popped=False):
             set_val(m, "xcode", 1.0 if xray >= 1 else 0.0)
         dim = xray >= 1 and focus is not None and k not in focus
         layer2 = k in ("pot", "rice")
-        v = 1.0 if (layer2 and xray >= 2) else (0.65 if dim else 0.0)
+        v = 1.0 if (layer2 and xray >= 2) else (0.88 if dim else 0.0)
         set_val(m, "xray", v)
         set_val(m, "glow", 0.0)
     for k, v in (glow or {}).items():
