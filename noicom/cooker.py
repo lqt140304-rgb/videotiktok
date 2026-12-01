@@ -118,6 +118,9 @@ def xr_mat(name, color, rough=0.4, metal=0.0, image=None, glow=None, edge=XRAY_E
         cp = N.new("ShaderNodeBsdfPrincipled")
         mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"
         mx.inputs[0].default_value = code_mix
+        if vcol:  # hệ số trộn nhân với kênh B của Aux (mặc định 1) -> từng chi tiết trộn màu mã khác nhau
+            mk_ = N.new("ShaderNodeMath"); mk_.operation = "MULTIPLY"; mk_.inputs[0].default_value = code_mix
+            L.new(sp.outputs["Blue"], mk_.inputs[1]); L.new(mk_.outputs[0], mx.inputs[0])
         L.new(col_sock, mx.inputs[6]); mx.inputs[7].default_value = (*code, 1)
         L.new(mx.outputs[2], cp.inputs["Base Color"])
         cp.inputs["Roughness"].default_value = min(0.55, rough * 0.6 + 0.2)
@@ -295,7 +298,7 @@ class MB:
         faces = {f for v in verts for f in v.link_faces}
         for f in faces:
             for l in f.loops:
-                l[self.col] = (*rgb, metal); l[self.aux] = (em, rough, 0.0, 1.0)
+                l[self.col] = (*rgb, metal); l[self.aux] = (em, rough, spec[4] if len(spec) > 4 else 1.0, 1.0)
 
     def cyl(self, c, r, h, spec, axis="z", seg=24, r2=None, caps=True):
         M = Matrix.Translation(Vector(c)) @ _rot(axis)
@@ -764,10 +767,19 @@ def build_cooker(location=(0, 0, 0)):
         ub.box((0, sy * 0.0235, 0.0215), (0.013, 0.0015, 0.0215), STEEL_D)
         ub.box((0, sy * 0.0205, 0.0108), (0.013, 0.0060, 0.0015), STEEL_D)
         ub.box((0, sy * 0.0242, 0.0318), (0.013, 0.0090, 0.0012), STEEL_D)
-    ub.cyl((0, 0, 0.0185), 0.0028, 0.0245, STEEL, seg=16)       # thanh đẩy (xuyên qua giá)
-    ub.cyl((0, 0, 0.0290), 0.0045, 0.0016, STEEL_D, seg=20)     # đệm thanh đẩy
-    ub.cyl((0, 0, 0.0078), 0.0036, 0.0012, STEEL_D, seg=16)     # chặn ở đầu dưới thanh đẩy
-    P["rod"] = ub.build(M["spring"], coll, sharp=45)
+    P["rod_frame"] = ub.build(M["spring"], coll, sharp=45)
+    rd = MB("thanh_day")
+    rd.cyl((0, 0, 0.0185), 0.0028, 0.0245, STEEL, seg=16)       # thanh đẩy (xuyên qua giá)
+    rd.cyl((0, 0, 0.0290), 0.0045, 0.0016, STEEL_D, seg=20)     # đệm thanh đẩy
+    rd.cyl((0, 0, 0.0078), 0.0036, 0.0012, STEEL_D, seg=16)     # chặn ở đầu dưới thanh đẩy
+    rod = rd.build(M["spring"], coll, sharp=45)
+    # cụm nam châm vĩnh cửu + thanh đẩy: khi nút bật, lò xo đẩy cụm này tụt xuống (empty "nc_cum")
+    nc = bpy.data.objects.new("nc_cum", None)
+    nc.location = (0, 0, 0)
+    coll.objects.link(nc)
+    parent_keep(rod, nc); parent_keep(P["fixed_mag"], nc)
+    P["magnet_asm"] = nc
+    P["pop_drop"] = 0.0065
 
     # ---- CẦN GẠT: thép lá dập tiết diện chữ nhật 6x1.5 mm, có chỗ gập, lỗ trục (hai má gập), khấc dưới thanh đẩy
     lever_pivot = bpy.data.objects.new("truc_can_gat", None)
@@ -822,7 +834,7 @@ def build_cooker(location=(0, 0, 0)):
     bc = (0.085, 0.045, 0.018)
     bm_ = MB("thanh_luong_kim")
     Lh, hw, th = 0.022, 0.007, 0.0018
-    bm_.box((0, -th / 2, 0), (2 * Lh, th, 2 * hw), ((0.86, 0.45, 0.24), 1.0, 0.3))      # lá đồng (trên)
+    bm_.box((0, -th / 2, 0), (2 * Lh, th, 2 * hw), ((0.90, 0.42, 0.16), 1.0, 0.3, 1.0, 0.55))      # lá đồng (trên)
     bm_.box((0, th / 2, 0), (2 * Lh, th, 2 * hw), ((0.72, 0.73, 0.78), 1.0, 0.2))        # lá thép (dưới)
     bm_.cyl((0.0165, -th - 0.0006, 0), 0.0027, 0.0013, SILVER, axis="y", seg=16)
     bim = bm_.build(M["bimetal"], coll, loc=bc, rot=(-math.pi / 2, 0, 0), sharp=60, shift=False)
@@ -992,6 +1004,6 @@ def set_state(P, xray=0, glow=None, focus=None, cut=False, popped=False):
     P["cutter"].location.z = P["cut_on_z"] if cut else P["cut_off_z"]
     P["switch"].location.z = P["switch_warm_z"] if popped else P["switch_cook_z"]
     P["lever"].rotation_euler.x = math.radians(-6 if popped else 0)
-    P["sensor"].location.z = -0.005 if popped else 0.0
+    P["magnet_asm"].location.z = -P["pop_drop"] if popped else 0.0
     set_val(M["led_r"], "glow", 0 if popped else 25)
     set_val(M["led_y"], "glow", 25 if popped else 0)

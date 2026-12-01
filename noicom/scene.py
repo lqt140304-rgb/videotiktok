@@ -144,7 +144,7 @@ for i, (t, st) in enumerate(STATES):
 apply_state(F(END_T), STATES[-1][1])
 
 # ============================================================ SỰ KIỆN BỘ PHẬN
-sw, sensor, lever = P["switch"], P["sensor"], P["lever"]
+sw, sensor, lever = P["switch"], P["magnet_asm"], P["lever"]  # sensor = cụm nam châm vĩnh cửu + thanh đẩy (tụt khi bật)
 cook_z, warm_z = P["switch_cook_z"], P["switch_warm_z"]
 
 
@@ -152,7 +152,7 @@ def pop(t):
     """Nam châm tắt sáng -> rơi -> cần gạt xoay -> phím bật lên, đèn đổi."""
     f0, f1, f2 = F(t - 0.35), F(t), F(t + 0.12)
     nval(M["magnet"], "glow", f0, 4); nval(M["magnet"], "glow", f1, 0)
-    key(sensor, "location", f1 - 2, 0.0, 2); key(sensor, "location", f1 + 2, -0.005, 2)
+    key(sensor, "location", f1 - 2, 0.0, 2); key(sensor, "location", f1 + 2, -P["pop_drop"], 2)
     key(lever, "rotation_euler", f1, 0.0, 0); key(lever, "rotation_euler", f2, math.radians(-6), 0)
     key(sw, "location", f1, cook_z, 2); key(sw, "location", f2, warm_z, 2)
     nval(M["led_r"], "glow", f1, 25); nval(M["led_r"], "glow", f2, 0)
