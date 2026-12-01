@@ -104,7 +104,7 @@ STATES = [
     (T("curie", 0.0), dict(shell=1, pot=1, code=1, focus=("magnet", "copper", "spring", "lever", "water"),
                            glow={"magnet": 4, "lever": 1.5, "element": 3, "water": 0.8}, bg=0.25)),
     (T("keepwarm", 0.0), dict(shell=1, pot=1, code=1, focus=("bimetal", "element", "plate"),
-                              glow={"bimetal": 3, "element": 1, "plate": 0.6}, bg=0.3)),
+                              glow={"bimetal": 0.8, "element": 1, "plate": 0.3}, bg=0.3)),
     (T("outro", 0.1), dict(S_OFF)),
 ]
 RAMP = 0.7  # giây chuyển trạng thái
@@ -265,9 +265,10 @@ CAM = [
     (T("plate", 0.9), rel(0.45, -0.5, 0.18), rel(0, 0, 0.05), 38),
     (T("water", 0.9), rel(0.3, -0.6, 0.3), rel(0, 0, 0.1), 38),
     (T("magnet", 0.9), rel(0.45, -0.5, 0.14), rel(0, 0, 0.05), 38),
-    (T("curie", 0.55), rel(0.4, -0.55, 0.16), rel(0, -0.05, 0.05), 38),
-    (T("curie", 1.0), rel(0.38, -0.58, 0.18), rel(0, -0.06, 0.05), 38),
-    (T("keepwarm", 0.9), rel(0.5, 0.25, 0.24), rel(0.06, 0.03, 0.0), 38),
+    (T("curie", 0.55), rel(0.28, -0.6, 0.16), rel(0, -0.08, 0.055), 38),
+    (T("curie", 1.0), rel(0.2, -0.5, 0.14), rel(0, -0.1, 0.05), 38),
+    (T("keepwarm", 0.2), rel(0.3, 0.0, 0.14), rel(0.07, 0.045, 0.015), 38),  # tới góc nhìn thanh lưỡng kim trong ~0.8s đầu beat
+    (T("keepwarm", 0.9), rel(0.27, -0.03, 0.15), rel(0.07, 0.045, 0.015), 38),
     (END_T, rel(0.9, -1.7, 0.78), rel(-0.25, 0.25, 0.0), 26),
 ]
 for t, loc, look, lens in CAM:

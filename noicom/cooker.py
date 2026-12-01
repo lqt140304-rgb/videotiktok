@@ -388,7 +388,7 @@ def build_cooker(location=(0, 0, 0)):
     # thanh lưỡng kim giữ ấm, gắn hông mâm nhiệt (uốn được bằng modifier Simple Deform)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0.085, 0.045, 0.018))
     bim = bpy.context.object; bim.name = "thanh_luong_kim"; _link(bim, coll); assign(bim, M["bimetal"])
-    bim.scale = (0.045, 0.008, 0.0025)
+    bim.scale = (0.045, 0.012, 0.004)
     bpy.ops.object.transform_apply(scale=True)
     sub = bim.modifiers.new("chia", "SUBSURF"); sub.levels = sub.render_levels = 3; sub.subdivision_type = "SIMPLE"
     bend = bim.modifiers.new("uon", "SIMPLE_DEFORM"); bend.deform_method = "BEND"; bend.deform_axis = "Y"

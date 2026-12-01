@@ -40,7 +40,10 @@ out = {k: [] for k in objs}
 for f in range(f0, f1 + 1):
     sc.frame_set(f)
     for k, (o, off) in objs.items():
-        p = world_to_camera_view(sc, sc.camera, o.matrix_world @ off)
+        base = o.matrix_world @ off
+        if k == "bimetal":  # gốc object nằm ở tâm nồi; dùng tâm hộp bao
+            base = sum((o.matrix_world @ Vector(c) for c in o.bound_box), Vector()) / 8
+        p = world_to_camera_view(sc, sc.camera, base)
         vis = 0 <= p.x <= 1 and 0 <= p.y <= 1 and p.z > 0
         out[k].append([round(p.x * W, 1), round((1 - p.y) * H, 1), int(vis)])
 (BUILD / "anchors.json").write_text(

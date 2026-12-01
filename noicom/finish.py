@@ -49,7 +49,8 @@ CARDS = {
 CARD_DELAY = 0.8
 CARD_POS = (60, 250)         # góc trên trái; nhiệt kế bắt đầu x=740 nên thẻ (rộng <=620) kết thúc x<=680
 CARD_MAX_W = 620
-CARD_FS = 44
+CARD_FS = 54
+LABEL_FS = 54
 
 # Nhiệt kế góc phải trên: khung (x, y, rộng, cao)
 THERMO = dict(x=740, y=110, w=290, h=330, step=0.1)
@@ -70,6 +71,7 @@ SFX = [
 # ------------------------------------------------------------------ THAM SỐ
 ap = argparse.ArgumentParser()
 ap.add_argument("--font", default="Arial", help="Font có dấu tiếng Việt (Arial, Roboto, Be Vietnam Pro...)")
+ap.add_argument("--subs", action="store_true", help="Bật lại phụ đề từng chữ giữa màn hình (mặc định tắt)")
 ap.add_argument("--music", help="File nhạc nền (tuỳ chọn), sẽ được giảm âm lượng")
 ap.add_argument("--frames", default=str(BUILD / "frames" / "f_%04d.png"))
 ap.add_argument("--ffmpeg", default="ffmpeg", help="Đường dẫn ffmpeg nếu chưa có trong PATH")
@@ -110,8 +112,8 @@ ass = [
     f"Style: Draw,{F},20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
     f"Style: Temp,{F},54,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,3,0,5,0,0,0,1",
     f"Style: Hook,{F},230,&H002832F0,&H000000FF,&H00FFFFFF,&H96000000,-1,0,0,0,100,100,0,0,1,10,6,5,0,0,0,1",
-    f"Style: Label,{F},46,&H00FFFFFF,&H000000FF,&H00000000,&H78000000,-1,0,0,0,100,100,1,0,1,4,2,4,0,0,0,1",
-    f"Style: Card,{F},44,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
+    f"Style: Label,{F},{LABEL_FS},&H00FFFFFF,&H000000FF,&H00000000,&H78000000,-1,0,0,0,100,100,1,0,1,4,2,4,0,0,0,1",
+    f"Style: Card,{F},{CARD_FS},&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
     "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
 ]
 
@@ -121,7 +123,7 @@ def ev(start, end, style, text, layer=0):
 
 
 # 1. Phụ đề từng chữ, vị trí theo beat
-for seg in segs:
+for seg in (segs if args.subs else []):
     y = SUB_Y.get(seg["beat"], SUB_Y_DEFAULT)
     for w in seg["words"]:
         word = w["w"].strip(".,!?…")
@@ -196,7 +198,6 @@ if _ap.exists():
 else:
     print("Cảnh báo: thiếu build/anchors.json -> bỏ qua mũi tên (chạy export_anchors.py)")
 
-LABEL_FS = 46
 
 
 def anchor_at(name, t):
@@ -252,7 +253,7 @@ if ANCH:
                 ax, ay = p[0], p[1]
                 ly = min(max(ay - 60, SAFE_Y[0] + 30), SAFE_Y[1] - 30)
                 # né băng phụ đề (cao ~ 150px quanh sub_y)
-                if abs(ly - sub_y) < 110:
+                if args.subs and abs(ly - sub_y) < 110:
                     ly = sub_y + 120 if ly >= sub_y else sub_y - 120
                 if side < 0:
                     ex = min(ax - LABEL_DX, SAFE_X[1])   # mép phải của nhãn
