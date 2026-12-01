@@ -68,13 +68,13 @@ Timeline (giây): hook 0–1.8 · hook2 2.3–6.2 · history 6.7–10.5 · xray 
 | 1. Kịch bản, giọng, storyboard | ✅ Đã duyệt |
 | 2. Dựng nồi | ✅ Bản 2 đã gửi. Còn rối mắt ở X-ray (nước và lòng nồi che bộ phận). Đã tăng mức mờ lên 0.88 nhưng **chưa kiểm tra** |
 | 3. Dựng bếp | ✅ Bản 1 đã gửi. Hạn chế: bóng song cửa còn nhạt (`sun.data.energy=14`), cảnh ngoài cửa sổ hơi hoạt hình, vệt khói thành mảng, chạn bát/chum/rổ chưa được kiểm tra trong khung hình |
-| 4. Ghép, X-ray, chuyển động, máy quay | 🟡 `scene.py` dựng được (chạy dưới 4 giây). **CHƯA XEM KHUNG NÀO.** Session cloud quá chậm để render kiểm tra |
-| 5. Lớp phủ và âm thanh | 🟡 `finish.py` đã test với khung giả. **Toạ độ `LABELS` là giá trị tạm**, cần chỉnh theo khung thật |
+| 4. Ghép, X-ray, chuyển động, máy quay | ✅ Bản 3 (`noicom/preview_phien4_v3_lopphu.png`). Đã sửa: máy lùi ~0.6 m, DOF f/11, lòng nồi trong suốt khi không nói tới, transparent_max_bounces=64 (hết khối đen), cảnh giữ ấm thấy thanh lưỡng kim. **Chỉ mới kiểm tra bằng Cycles preview, CHƯA render EEVEE 100%** |
+| 5. Lớp phủ và âm thanh | ✅ Mũi tên bám bộ phận (`export_anchors.py` → `build/anchors.json`, **phải chạy lại mỗi khi đổi CAM**), thẻ ý chính góc trên trái, nhiệt kế, chữ 103°C ở hook. **Phụ đề giữa đã tắt theo yêu cầu** (bật lại bằng `--subs`) |
 
 ## 6. Việc cần làm tiếp (theo thứ tự)
 1. **Lấy code mới nhất** của nhánh về `D:\video\videotiktok` (ZIP: `https://github.com/lqt140304-rgb/videotiktok/archive/refs/heads/claude/practical-brahmagupta-i0bpe9.zip`, cần trình duyệt đã đăng nhập vì repo riêng tư). Giữ nguyên thư mục `D:\video\blender`.
 2. Dựng file cảnh: `& $B -b -P noicom\scene.py`, với `$B = "D:\video\blender\blender-5.3.0-windows-x64\blender.exe"`.
-3. **Render 12 khung mốc** (t = 0.5, 1.75, 4.5, 8.5, 13.5, 17, 22, 27, 31, 34.2, 38, 46 giây; khung = 1 + t×30), ghép thành một tấm ảnh, **tự xem bằng mắt** rồi kiểm tra:
+3. (Đã làm trên cloud bằng Cycles; nên làm lại bằng EEVEE trên máy) **Render 12 khung mốc** (t = 0.5, 1.75, 4.5, 8.5, 13.5, 17, 22, 27, 31, 34.2, 38, 46 giây; khung = 1 + t×30), ghép thành một tấm ảnh, **tự xem bằng mắt** rồi kiểm tra:
    - Máy quay có xuyên vào nồi, kệ hay tường không.
    - Hook (0–2s) có thấy rõ nam châm, cần gạt, nút bật không.
    - Mỗi đoạn X-ray đã đủ rõ chưa (chỉ bộ phận được nhắc tới nổi bật).
