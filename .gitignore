@@ -1,2 +1,6 @@
 .venv-*/
 out/
+video/build/frames/
+video/build/final.mp4
+video/build/subs.ass
+*.blend1

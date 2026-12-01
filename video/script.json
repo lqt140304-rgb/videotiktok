@@ -1,0 +1,13 @@
+{
+  "voice": "Kim Thanh",
+  "fps": 30,
+  "segments": [
+    {"shot": "fan_hero", "text": "Bạn có bao giờ tự hỏi, vì sao chiếc quạt điện có thể tự quay qua lại mà không cần ai đẩy không? Bí mật nằm ngay sau động cơ."},
+    {"shot": "worm", "text": "Khi quạt chạy, trục động cơ quay rất nhanh, hơn một nghìn vòng mỗi phút. Ở đuôi trục có một đoạn ren xoắn, gọi là trục vít."},
+    {"shot": "gear", "text": "Trục vít ăn khớp với một bánh răng lớn. Mỗi vòng quay của trục vít chỉ đẩy bánh răng đi đúng một răng, nên tốc độ giảm đi hàng chục lần, nhưng lực thì mạnh lên rất nhiều."},
+    {"shot": "linkage", "text": "Bánh răng này gắn với một tay quay. Tay quay nối với một thanh truyền, đầu kia cố định vào thân quạt. Bốn thanh nối với nhau tạo thành cơ cấu bốn khâu."},
+    {"shot": "linkage_close", "text": "Khi tay quay quay tròn liên tục, thanh còn lại chỉ có thể lắc qua lắc lại trong một góc nhất định."},
+    {"shot": "fan_side", "text": "Vì đầu quạt gắn vào đó, nên nó cũng lắc theo, quét gió từ trái sang phải. Còn nút bấm trên đầu quạt chỉ đơn giản là ngắt khớp giữa trục vít và bánh răng, để quạt đứng yên một chỗ."},
+    {"shot": "fan_hero", "text": "Một chiếc quạt bình thường, nhưng bên trong là cả một bài học cơ khí. Theo dõi mình để xem thêm nhé!"}
+  ]
+}
