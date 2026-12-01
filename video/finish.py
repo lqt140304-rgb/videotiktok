@@ -15,6 +15,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--font", default="Arial", help="Font có dấu tiếng Việt (Arial, Roboto, Be Vietnam Pro...)")
 ap.add_argument("--music", help="File nhạc nền (tuỳ chọn), sẽ được giảm âm lượng")
 ap.add_argument("--frames", default=str(BUILD / "frames" / "f_%04d.png"))
+ap.add_argument("--ffmpeg", default="ffmpeg", help="Đường dẫn ffmpeg nếu chưa có trong PATH")
 args = ap.parse_args()
 
 tl = json.load(open(BUILD / "timeline.json", encoding="utf-8"))
@@ -40,17 +41,18 @@ for seg in tl["segments"]:
         ass.append(f"Dialogue: 0,{ts(w['start'])},{ts(w['end'])},Word,{pop}{word}")
 (BUILD / "subs.ass").write_text("\n".join(ass), encoding="utf-8")
 
-cmd = ["ffmpeg", "-y", "-framerate", str(tl["fps"]), "-i", args.frames, "-i", str(BUILD / "narration.wav")]
+cmd = [args.ffmpeg, "-y", "-framerate", str(tl["fps"]), "-i", str(pathlib.Path(args.frames).resolve()), "-i", str(BUILD / "narration.wav")]
 if args.music:
-    cmd += ["-stream_loop", "-1", "-i", args.music]
+    cmd += ["-stream_loop", "-1", "-i", str(pathlib.Path(args.music).resolve())]
     audio = "[1:a]volume=1.0[v];[2:a]volume=0.12[m];[v][m]amix=inputs=2:duration=first[a]"
 else:
     audio = "[1:a]anull[a]"
 cmd += [
-    "-filter_complex", f"[0:v]scale=1080:1920,ass={BUILD / 'subs.ass'}[vout];{audio}",
+    "-filter_complex", f"[0:v]scale=1080:1920,ass=subs.ass[vout];{audio}",
     "-map", "[vout]", "-map", "[a]",
     "-c:v", "libx264", "-crf", "18", "-preset", "slow", "-pix_fmt", "yuv420p",
     "-c:a", "aac", "-b:a", "192k", "-shortest", str(BUILD / "final.mp4"),
 ]
-subprocess.run(cmd, check=True)
+# Chạy trong thư mục build: tránh lỗi dấu ":" của ổ đĩa Windows (C:\\) trong filter ass
+subprocess.run(cmd, check=True, cwd=BUILD)
 print("Xong:", BUILD / "final.mp4")
