@@ -393,6 +393,9 @@ def build_cooker(location=(0, 0, 0)):
     sub = bim.modifiers.new("chia", "SUBSURF"); sub.levels = sub.render_levels = 3; sub.subdivision_type = "SIMPLE"
     bend = bim.modifiers.new("uon", "SIMPLE_DEFORM"); bend.deform_method = "BEND"; bend.deform_axis = "Y"
     bend.angle = math.radians(5)
+    pivot = bpy.data.objects.new("tam_uon_luong_kim", None)  # uốn quanh tâm thanh, không quanh gốc nồi
+    pivot.location = (0.085, 0.045, 0.018); coll.objects.link(pivot)
+    bend.origin = pivot
     P["bimetal"] = bim
     P["fuse"] = smooth(prim("cylinder", coll, M["fuse"], "cau_chi_nhiet", radius=0.004, depth=0.022, vertices=16,
                             location=(0.03, 0.12, 0.014), rotation=(0, math.pi / 2, 0)))

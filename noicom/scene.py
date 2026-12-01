@@ -256,8 +256,8 @@ def rel(x, y, z):
 
 # (thời điểm, vị trí máy, điểm nhìn, tiêu cự mm) — theo bảng DESIGN.md D1
 CAM = [
-    (0.0, rel(0.40, -0.55, 0.14), rel(0, -0.02, 0.05), 38),
-    (1.8, rel(0.38, -0.58, 0.16), rel(0, -0.04, 0.05), 38),
+    (0.0, rel(0.42, -0.62, 0.14), rel(-0.03, -0.02, 0.05), 38),
+    (1.8, rel(0.40, -0.64, 0.16), rel(-0.03, -0.04, 0.05), 38),
     (T("hook2", 0.95), rel(0.5, -1.1, 0.55), rel(0, 0, 0.12), 30),
     (T("history", 0.45), Vector((-0.5, -1.1, 1.7)), STOVE, 30),
     (T("history", 1.0), rel(0.35, -0.6, 0.3), rel(0, 0, 0.1), 38),
@@ -267,7 +267,7 @@ CAM = [
     (T("magnet", 0.9), rel(0.45, -0.5, 0.14), rel(0, 0, 0.05), 38),
     (T("curie", 0.55), rel(0.4, -0.55, 0.16), rel(0, -0.05, 0.05), 38),
     (T("curie", 1.0), rel(0.38, -0.58, 0.18), rel(0, -0.06, 0.05), 38),
-    (T("keepwarm", 0.9), rel(0.65, 0.0, 0.3), rel(0.04, 0.03, 0.05), 38),
+    (T("keepwarm", 0.9), rel(0.5, 0.25, 0.24), rel(0.06, 0.03, 0.0), 38),
     (END_T, rel(0.9, -1.7, 0.78), rel(-0.25, 0.25, 0.0), 26),
 ]
 for t, loc, look, lens in CAM:
@@ -293,10 +293,15 @@ sc.view_settings.view_transform = "AgX"
 sc.view_settings.look = "AgX - Medium High Contrast" if PREVIEW is False else "AgX - Medium High Contrast"
 if PREVIEW:
     r.engine = "CYCLES"; sc.cycles.samples = 24; sc.cycles.use_denoising = True
+    sc.cycles.transparent_max_bounces = 64; sc.cycles.max_bounces = 16
     r.resolution_percentage = 50
 else:
     r.engine = "BLENDER_EEVEE"
     sc.eevee.taa_render_samples = 48
+    for _a, _v in (("use_transparent_shadows", True), ("ray_tracing_max_bounces", 16), ("transparent_max_bounces", 64)):
+        if hasattr(sc.eevee, _a):
+            try: setattr(sc.eevee, _a, _v)
+            except Exception: pass
     if hasattr(sc.eevee, "use_raytracing"):
         sc.eevee.use_raytracing = True
     if hasattr(sc.eevee, "volumetric_tile_size"):
