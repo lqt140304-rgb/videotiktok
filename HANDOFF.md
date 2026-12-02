@@ -18,6 +18,9 @@ Repo: `lqt140304-rgb/videotiktok` · nhánh **`claude/practical-brahmagupta-i0bp
 - Giọng đọc: **VieNeu-TTS, giọng "Hải Đăng"**, đọc từng câu riêng để ngữ điệu tự nhiên.
 - **Đã chốt:** nồi cơ trắng hoa văn sen hồng; bếp quê miền Bắc có bếp củi; **tắt** volumetric; **có** mặt cắt ở đoạn cần gạt.
 
+## 1a. Phân vai đội ngũ
+Xem `ROLES.md`. Tóm tắt: **Claude = CEO** (lập kế hoạch, chia việc, duyệt); **Antigravity = giám đốc thiết kế** (model 3D cảnh, nhân vật, đồ vật); **Codex = nhân viên kỹ thuật** (sửa lỗi, kiểm tra, việc nhỏ).
+
 ## 1b. Cách chia việc giữa các model (người dùng yêu cầu)
 | Model | Vai trò | Ví dụ |
 |---|---|---|
