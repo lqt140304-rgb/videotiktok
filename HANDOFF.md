@@ -93,7 +93,7 @@ Timeline (giây): hook 0–1.8 · hook2 2.3–6.2 · history 6.7–10.5 · xray 
 
 ## 6. Việc cần làm tiếp (theo thứ tự)
 1. **Lấy code mới nhất** của nhánh về `D:\video\videotiktok` (ZIP: `https://github.com/lqt140304-rgb/videotiktok/archive/refs/heads/claude/practical-brahmagupta-i0bpe9.zip`, cần trình duyệt đã đăng nhập vì repo riêng tư). Giữ nguyên thư mục `D:\video\blender`.
-2. Dựng file cảnh: `& $B -b -P noicom\scene.py`, với `$B = "D:\video\blender\blender-5.3.0-windows-x64\blender.exe"`. Rồi `& $B -b noicom\build\noicom.blend -P noicom\export_anchors.py` (hoặc cách chạy ghi ở đầu file đó) để tạo lại `anchors.json`. (File `.blend` trong repo đã dựng sẵn bản mới nhất, nhưng dựng lại cho chắc.)
+2. Dựng file cảnh: `& $B -b -P noicom\scene.py`, với `$B = "D:\video\blender\blender-5.3.0-windows-x64\blender.exe"`. Rồi `& $B -b -P noicom\export_anchors.py` (script tự mở `build\noicom.blend`, mất vài phút) để tạo lại `anchors.json`. (File `.blend` trong repo đã dựng sẵn bản mới nhất, nhưng dựng lại cho chắc.)
 3. (Đã làm trên cloud bằng Cycles; nên làm lại bằng EEVEE trên máy) **Render 12 khung mốc** (t = 0.5, 1.75, 4.5, 8.5, 13.5, 17, 22, 27, 31, 34.2, 38, 46 giây; khung = 1 + t×30), ghép thành một tấm ảnh, **tự xem bằng mắt** rồi kiểm tra:
    - Máy quay có xuyên vào nồi, kệ hay tường không.
    - Hook (0–2s) có thấy rõ nam châm, cần gạt, nút bật không.
