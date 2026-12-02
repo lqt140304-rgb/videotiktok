@@ -57,8 +57,19 @@ Khi giao việc cho agent, chọn đúng model (`model: "sonnet"` hoặc `"haiku
 | `scene.py` | **Ghép toàn bộ**: trạng thái X-ray theo beat (`STATES`), sự kiện (`pop`, nước cạn, mặt cắt, lưỡng kim), hơi nước volume, máy quay `CAM` (13 điểm) → `build/noicom.blend` |
 | `finish.py` | Ghép video: phụ đề từng chữ (vị trí theo beat), nhiệt kế, chữ "103°C" ở hook, nhãn bộ phận, SFX → `build/final.mp4` |
 | `assets/sfx/` | Hiệu ứng âm thanh tự tổng hợp (click, whoosh, boil, fire) và `make_sfx.py` |
+| `export_anchors.py` | Chiếu vị trí 7 bộ phận lên màn hình từng khung → `build/anchors.json` (cho mũi tên của `finish.py`). **Chạy lại mỗi khi đổi `CAM` hoặc vị trí bộ phận** |
 | `preview_cooker.py`, `preview_kitchen.py` | Render ảnh xem trước riêng nồi / riêng bếp |
-| `preview_noi_v2.png`, `preview_bep_v1.png` | Ảnh xem trước người dùng đã xem |
+| `preview_parts.py` | Render 6 ảnh cận bộ phận (a nồi đặc, b X-ray tổng, c mâm nhiệt, d cảm biến, e cần gạt, f lưỡng kim). Có cờ gỡ lỗi `QUICK`, `DBG`, `HIDE`, `ONLYVIS`, `NOBOOL`, `BEND`, `PCT`, `NOSIDE` |
+| `preview_noi_v2.png`, `preview_bep_v1.png`, `preview_phien4_v3_lopphu.png`, `preview_bophan_v1.png`, `preview_nhaynut_v1.png` | Ảnh xem trước người dùng đã xem |
+
+### Ghi chú kỹ thuật `cooker.py` (bản chi tiết hoá, commit `390a695`)
+- Mỗi bộ phận dựng bằng bộ dựng mesh nhiều màu `MB`: màu, độ kim loại và độ nhám lưu theo từng chi tiết qua thuộc tính "Aux". Kênh B của "Aux" là hệ số trộn màu mã riêng: lá đồng lưỡng kim dùng 0.36, mặc định 0.65.
+- X-ray (`xcode`): màu mã trộn 65% với màu thật, giữ bump, có phát sáng nhẹ, nên vẫn thấy vít, vòng lò xo, ren.
+- **Không đổi tên** các object `nam_cham_nhiet`, `can_gat_L`, `mam_nhiet`, `soi_dot`, `nuoc`, `phim_gat`, `thanh_luong_kim`, `coc_dong`, `hop_cat` và các khoá của dict `P` (scene.py và export_anchors.py dùng chúng).
+- **Nhảy nút:** empty `nc_cum` (`P["magnet_asm"]`) chứa nam châm vĩnh cửu và `thanh_day`; khi bật, cụm này tụt `P["pop_drop"] = 0.0065` m. Nam châm nhiệt và chén đồng đứng yên.
+- Thanh lưỡng kim: modifier SIMPLE_DEFORM "uon" uốn xuống quanh empty `tam_uon_luong_kim` (cố định ở đầu kẹp).
+- Mặt cắt: tai mâm 90° chỉ bật boolean khi hộp cắt `hop_cat` hạ thấp (driver `z < 0.3`), để khung không cắt vẫn nhanh: khoảng 0,05 s/khung khi không cắt, 0,25 s/khung khi cắt (bpy, chưa tính render).
+- Camera cận cần `clip_start = 0.005`; mặc định 0.1 sẽ cắt mất chi tiết.
 
 Timeline (giây): hook 0–1.8 · hook2 2.3–6.2 · history 6.7–10.5 · xray 11–13.9 · plate 14.4–18.4 · water 18.8–24.3 · magnet 24.8–28.3 · curie 28.7–35.5 · keepwarm 35.9–40 · outro 40.5–46.7. Tổng 1.430 khung, 30 khung/giây.
 
@@ -70,10 +81,19 @@ Timeline (giây): hook 0–1.8 · hook2 2.3–6.2 · history 6.7–10.5 · xray 
 | 3. Dựng bếp | ✅ Bản 1 đã gửi. Hạn chế: bóng song cửa còn nhạt (`sun.data.energy=14`), cảnh ngoài cửa sổ hơi hoạt hình, vệt khói thành mảng, chạn bát/chum/rổ chưa được kiểm tra trong khung hình |
 | 4. Ghép, X-ray, chuyển động, máy quay | ✅ Bản 3 (`noicom/preview_phien4_v3_lopphu.png`). Đã sửa: máy lùi ~0.6 m, DOF f/11, lòng nồi trong suốt khi không nói tới, transparent_max_bounces=64 (hết khối đen), cảnh giữ ấm thấy thanh lưỡng kim. **Chỉ mới kiểm tra bằng Cycles preview, CHƯA render EEVEE 100%** |
 | 5. Lớp phủ và âm thanh | ✅ Mũi tên bám bộ phận (`export_anchors.py` → `build/anchors.json`, **phải chạy lại mỗi khi đổi CAM**), thẻ ý chính góc trên trái, nhiệt kế, chữ 103°C ở hook. **Phụ đề giữa đã tắt theo yêu cầu** (bật lại bằng `--subs`) |
+| 6. Chi tiết hoá bộ phận nồi | ✅ Người dùng yêu cầu "chi tiết hơn, nhìn phát ra luôn". Đã gửi `preview_bophan_v1.png` và `preview_nhaynut_v1.png`. `noicom.blend` và `anchors.json` đã dựng lại. **Chưa nhận phản hồi của người dùng.** Còn tồn tại: xem mục 6b |
+
+## 6b. Lỗi và hạn chế đã biết
+- Đầu sau cần gạt lún 1–2 mm dưới sàn nồi khi nghiêng (khó thấy ở khoảng cách bình thường).
+- Chưa render lại X-ray cận thanh lưỡng kim sau khi tách màu đồng/thép. Kiểm tra lúc render 12 khung mốc.
+- Bọt khí parent vào nước, nên dẹt theo khi nước cạn (đoạn curie).
+- Cảnh giữ ấm (keepwarm) máy quay hơi gần, vòng sợi đốt hồng lấn khung; phím gạt trông hơi nhỏ trong khung.
+- SFX tự tổng hợp nghe hơi "máy". Bếp: bóng song cửa nhạt, cảnh ngoài cửa sổ hoạt hình, vệt khói thành mảng.
+- Đã hỏi người dùng có muốn thêm chữ to "Nồi cơm không biết cơm đã chín?" ở 2 giây đầu (vì đã bỏ phụ đề) nhưng **chưa có câu trả lời**. Hỏi lại khi gửi bản nháp.
 
 ## 6. Việc cần làm tiếp (theo thứ tự)
 1. **Lấy code mới nhất** của nhánh về `D:\video\videotiktok` (ZIP: `https://github.com/lqt140304-rgb/videotiktok/archive/refs/heads/claude/practical-brahmagupta-i0bpe9.zip`, cần trình duyệt đã đăng nhập vì repo riêng tư). Giữ nguyên thư mục `D:\video\blender`.
-2. Dựng file cảnh: `& $B -b -P noicom\scene.py`, với `$B = "D:\video\blender\blender-5.3.0-windows-x64\blender.exe"`.
+2. Dựng file cảnh: `& $B -b -P noicom\scene.py`, với `$B = "D:\video\blender\blender-5.3.0-windows-x64\blender.exe"`. Rồi `& $B -b noicom\build\noicom.blend -P noicom\export_anchors.py` (hoặc cách chạy ghi ở đầu file đó) để tạo lại `anchors.json`. (File `.blend` trong repo đã dựng sẵn bản mới nhất, nhưng dựng lại cho chắc.)
 3. (Đã làm trên cloud bằng Cycles; nên làm lại bằng EEVEE trên máy) **Render 12 khung mốc** (t = 0.5, 1.75, 4.5, 8.5, 13.5, 17, 22, 27, 31, 34.2, 38, 46 giây; khung = 1 + t×30), ghép thành một tấm ảnh, **tự xem bằng mắt** rồi kiểm tra:
    - Máy quay có xuyên vào nồi, kệ hay tường không.
    - Hook (0–2s) có thấy rõ nam châm, cần gạt, nút bật không.
