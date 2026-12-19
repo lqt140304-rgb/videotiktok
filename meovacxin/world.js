@@ -251,7 +251,7 @@ export function buildWorld(scene) {
   // xương rồng + bát cá trên bệ cửa sổ
   { const cp = new THREE.Group(); mk(new THREE.CylinderGeometry(.25, .2, .3, 14), soft(0xE58F7B, .7), 0, .15, 0, cp); mk(new THREE.CapsuleGeometry(.14, .35, 6, 12), soft(0x5FA86B, .7), 0, .5, 0, cp); mk(new THREE.CapsuleGeometry(.07, .2, 6, 10), soft(0x5FA86B, .7), .2, .55, 0, cp); cp.position.set(-1.5, -2.2, .4); win.add(cp);
     const fb = mk(new THREE.SphereGeometry(.38, 20, 16), new THREE.MeshPhysicalMaterial({ color: 0xBFE8FF, transparent: true, opacity: .4, roughness: .05 }), 1.5, -1.95, .4, win); const gf = mk(new THREE.SphereGeometry(.07, 10, 8), soft(0xFF8A3A, .5), 1.5, -1.95, .4, win); gf.scale.set(1.6, 1, .8); win.userData.fish = gf; }
-  const warm = new THREE.PointLight(0xFFD9A0, 9, 14, 1.6); warm.position.set(.6, 5.6, -2.4); scene.add(warm);
+  const warm = new THREE.PointLight(0xFFD9A0, 9, 14, 1.6); warm.position.set(.6, 5.6, -2.4); decor.add(warm);
 
   return {
     decor, win, rug, nest, box, shelf, plant, lamp, toys, vet, carrier, tree,

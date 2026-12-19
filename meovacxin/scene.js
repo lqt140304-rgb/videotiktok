@@ -1,6 +1,7 @@
 import { THREE, lerp, clamp, ease, sstep, hash, V, std, soft, canvasTex, sprite, FONT } from './common.js';
 import { makeCat, ORANGE, CALICO, GREY } from './cat.js';
 import { buildWorld } from './world.js';
+import { buildLocations } from './locations.js';
 
 const TL = await (await fetch('build/timeline.json')).json();
 const W = innerWidth, H = innerHeight;
@@ -15,10 +16,13 @@ const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
 const key = new THREE.DirectionalLight(0xFFE1B8, 3.0); key.position.set(-5, 10, 7); key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048); key.shadow.camera.left = -10; key.shadow.camera.right = 10; key.shadow.camera.top = 10; key.shadow.camera.bottom = -10;
 key.shadow.bias = -.0004; key.shadow.normalBias = .05; key.shadow.radius = 6; scene.add(key);
-scene.add(new THREE.HemisphereLight(0xFFF3E0, 0xC9A57A, 1.1));
+const hemi = new THREE.HemisphereLight(0xFFF3E0, 0xC9A57A, 1.1); scene.add(hemi);
 const fill = new THREE.DirectionalLight(0xBFD8FF, .7); fill.position.set(6, 4, 4); scene.add(fill);
 
 const world = buildWorld(scene);
+const locs = buildLocations(scene);
+const LOC = { hook: 'room', mom: 'room', shield: 'room', fade: 'room', two: 'room', virus: 'lab', spread: 'street', weak: 'hall', stray: 'street', vaccine: 'vet', dose1: 'vet', why: 'room', dose2: 'vet', final: 'room', rabies: 'vet', home: 'street', after: 'room', vet: 'vet', recap: 'room', outro: 'hall' };
+const TBL = 1.28; // mặt bàn khám
 const { nest, box, win, toys } = world;
 const kitten = makeCat('kitten', ORANGE); scene.add(kitten.root);
 const mama = makeCat('mama', CALICO); scene.add(mama.root);
@@ -136,11 +140,17 @@ const metered = v => { $('meter').style.opacity = 1; $('meter').querySelector('.
 const showNest = () => { nest.visible = true; };
 const NY = .3; // height of the bed cushion
 const shotMeta = {};
-function shot(id, camA, camB, fn, follow = 0) { shotMeta[id] = { camA, camB, fn, follow }; }
+let curBeat = null, curK = 1, curT = 0;
+const normW = x => x.toLowerCase().replace(/[^\p{L}]/gu, '');
+const wt = (re, n = 0) => { const ws = curBeat.words.filter(w => re.test(normW(w.w))); return ws.length > n ? ws[n].s : 1e9; };   // thời điểm (giây) từ được nhắc
+const on = (re, n = 0, d = .3) => sstep(wt(re, n), wt(re, n) + d, curT);                                                   // 0→1 khi từ vừa được nói
+const cl = (re, n = 0, fb = 0) => { const v = wt(re, n); return v > 1e8 ? fb : (v - curBeat.s0) * curK; };               // thời điểm theo đồng hồ của choreography
+const REF = { hook: 4.95, mom: 4.45, shield: 4.15, fade: 3.45, two: 5.05, virus: 7.65, spread: 4.95, weak: 4.85, stray: 5.55, vaccine: 4.55, dose1: 4.95, why: 5.15, dose2: 3.45, final: 5.05, rabies: 3.85, home: 4.75, after: 5.35, vet: 3.95, recap: 6.45, outro: 5.05 };
+function shot(id, camA, camB, fn, follow = 0, lookY = 1.7) { shotMeta[id] = { camA, camB, fn, follow, lookY }; }
 
 shot('hook', [1.5, 3.3, 13.8], [.5, 2.9, 11.2], (lt, p, t) => {
   K.root.visible = true;
-  const m = trot(lt, [-3.2, -.6], [.1, 1.3], 0, 2.4, 0), sit = sstep(2.4, 3.1, lt), wv = pulse(lt, 3.5, 5.1, .35);
+  const m = trot(lt, [-3.2, -.6], [.1, 1.3], 0, 2.4, 0), sit = sstep(2.4, 3.1, lt), wv = pulse(lt, cl(/^khỏe$/, 0, 3.5) - .2, cl(/^khỏe$/, 0, 3.5) + 1.4, .3);
   K.animate(t, { ...m, sit, paw: wv, wave: 1, mouth: lt > 3.7 && lt < 4.5 && ((lt * 5) % 1) < .6, look: [Math.sin(lt * 1.3) * .2 * sit, -.05, 0], wag: 5, tailAmp: .7, tailUp: .75 * (1 - sit) + .5 * sit, bob: m.w ? Math.abs(Math.sin(m.ph)) * .05 : 0 });
   showHearts(t, [kpos().x + 1.4, 3, kpos().z], lt > 3.5 ? 3 : 0);
 }, .55);
@@ -149,13 +159,13 @@ shot('mom', [-.5, 3.4, 15], [.3, 3.1, 13.6], (lt, p, t) => {
   mama.animate(t, { lie: 1, eye: .45, wag: 1, tailAmp: .2, look: [-.1, .0, -.05], y: NY, x: -1.3, z: -.3, h: .65 });
   const m = trot(lt, [3.9, 1.6], [1.5, .9], 0, 2.3, -1.2), d = Math.hypot(m.x, m.z), nuz = sstep(2.4, 3, lt);
   K.animate(t, { ...m, scale: .6, y: NY * sstep(2.9, 2.3, d), w: m.w, look: [0, nuz * (.22 + .12 * Math.sin(lt * 6)), 0], eye: lerp(1, .7, nuz), crouch: nuz * .15 });
-  for (let i = 0; i < 12; i++) { const u = (t * .22 + i / 12) % 1, mk = milk[i]; mk.visible = true; mk.position.lerpVectors(V(-.1, 1.0, .6), V(1.5, 1.0, 1.1), u); mk.position.y += Math.sin(u * Math.PI) * .9; mk.scale.setScalar(.7 + Math.sin(u * Math.PI)); mk.material.opacity = Math.sin(u * Math.PI); }
+  const mf = on(/^(sữa|kháng)$/, 0, .4); for (let i = 0; i < 12; i++) { const u = (t * .22 + i / 12) % 1, mk = milk[i]; mk.visible = mf > .02; if (mf <= .02) continue; mk.position.lerpVectors(V(-.1, 1.0, .6), V(1.5, 1.0, 1.1), u); mk.position.y += Math.sin(u * Math.PI) * .9; mk.scale.setScalar(.7 + Math.sin(u * Math.PI)); mk.material.opacity = Math.sin(u * Math.PI); }
   showHearts(t, [-.4, 2.2, .4], 3);
 }, .15);
 shot('shield', [0, 3.0, 12], [1.6, 2.9, 10.6], (lt, p, t) => {
   showNest(); K.root.visible = true;
   K.animate(t, { sit: 1, y: NY, z: .2, paw: pulse(lt, 1.0, 4.6, .4), wave: .75, look: [Math.sin(lt * 1.1) * .35, -.28, Math.sin(lt * 1.4) * .08], wag: 3, tailAmp: .3, mouth: false });
-  setShield(sstep(0, 1.2, lt), t); sparkle(t, [kpos().x, 1.5, kpos().z], 2.6, 26, 1.1);
+  const sh = on(/^áo$/, 0, .5); setShield(sh, t); sparkle(t, [kpos().x, 1.5, kpos().z], 2.6, Math.round(26 * sh), 1.1);
 });
 shot('fade', [0, 3.0, 11.8], [0, 2.8, 10.4], (lt, p, t) => {
   showNest(); K.root.visible = true;
@@ -171,42 +181,42 @@ shot('two', [3.2, 3.3, 12.8], [1.5, 3.0, 11.2], (lt, p, t) => {
   virusAt(0, lerp(-6, -2.6, sstep(.3, 1, p)), 1.9, 1.2, t, .6); virusAt(1, lerp(6, 3.2, sstep(.4, 1, p)), 1.4, 2, t, .6);
 }, .3);
 shot('virus', [0, 1.9, 10], [0, 1.9, 9.7], (lt, p, t) => {
-  [-1.8, -.6, .6, 1.8].forEach((x, i) => virusAt(i, x, 1.9, 0, t + i, .56));
-  [0, 1, 2, 3].forEach(i => { $('stage').querySelectorAll('.vlabel')[i].style.opacity = sstep(.15 + i * .2, .22 + i * .2, p); });
+  [/^giảm$/, /^viêm$/, /^calicivirus$/, /^chlamydia$/].forEach((re, i) => { const a = on(re, 0, .35); if (a > .01) virusAt(i, [-1.5, -.5, .5, 1.5][i], 1.9 + (1 - a) * 1.2, 0, t + i, .5 * (.4 + .6 * a)); });
+  [/^giảm$/, /^viêm$/, /^calicivirus$/, /^chlamydia$/].forEach((re, i) => { $('stage').querySelectorAll('.vlabel')[i].style.opacity = on(re, i == 1 ? 0 : 0, .2); });
 });
 shot('spread', [2, 3.4, 14.2], [-.5, 3.1, 12.8], (lt, p, t) => {
-  K.root.visible = shoe.visible = true; shoe.position.set(-4.2, 0, 2.4); shoe.rotation.y = .6;
+  K.root.visible = true; shoe.visible = on(/^giày$/, 0, .2) > .01 || lt > 2.5; shoe.position.set(-4.2, 0, 2.4); shoe.rotation.y = .6;
   const m = trot(lt, [2.4, 1.0], [-.9, 1.5], 0, 3.2, -1.2), sn = sstep(3.2, 3.8, lt);
   K.animate(t, { ...m, crouch: sn * .4, look: [0, sn * (.5 + .1 * Math.sin(lt * 8)), 0], ear: .15 * sn, wag: 1.6, tailAmp: .3 });
   setShield(.28, t);
   for (let i = 0; i < 5; i++) { const u = clamp((lt * .38 - i * .13) % 1.2); const a = V(-4.2, 1.2, 2.4), b = V(-.6, 1.0, 1.4); virusAt(i, lerp(a.x, b.x, u) + (i - 2) * .12, lerp(a.y, b.y, u) + Math.sin(Math.min(u, 1) * Math.PI) * 1.6, lerp(a.z, b.z, u) + (i - 2) * .35, t, .5); }
 }, .6);
 shot('weak', [0, 3.3, 10.6], [-.2, 3.0, 9.6], (lt, p, t) => {
-  showNest(); K.root.visible = true;
-  K.animate(t, { lie: 1, y: NY, z: .3, x: Math.sin(t * 38) * .015, eye: .5, ear: .4, look: [0, 0, .14], tailAmp: .1, wag: .6 });
+  K.root.visible = true;
+  K.animate(t, { lie: 1, y: 0, z: .3, x: Math.sin(t * 38) * .015, eye: .5, ear: .4, look: [0, 0, .14], tailAmp: .1, wag: .6 });
   setShield(.18, t); virusAt(0, -2.6, 2.2, 1.2, t, .6); virusAt(1, 2.7, 1.6, 1.8, t, .6); virusAt(2, .9, 3.4, 1.4, t, .5); virusAt(3, -1.8, .8, 2.2, t, .5);
 });
 shot('stray', [-3.5, 3.4, 11.5], [-1.5, 2.8, 9.5], (lt, p, t) => {
   box.visible = K.root.visible = true;
   K.animate(t, { sit: 1, y: .15, z: .1, look: [Math.sin(lt * 1.0) * .75, -.15 + .12 * Math.sin(lt * 1.7), Math.sin(lt * .7) * .1], mouth: lt > 3.0 && lt < 3.9 && ((lt * 6) % 1) < .6, tailAmp: .15 });
-  qs.forEach((q, i) => { q.visible = true; q.position.set(-1.8 + i * 1.8, 4.3 + Math.sin(t * 2 + i) * .2, .5); q.scale.setScalar(1.1 + .1 * Math.sin(t * 3 + i)); });
+  qs.forEach((q, i) => { q.visible = on(/^không$/, 0, .2) > .01; q.scale.setScalar(on(/^không$/, 0, .3)); q.position.set(-1.8 + i * 1.8, 4.3 + Math.sin(t * 2 + i) * .2, .5); q.scale.multiplyScalar(1.1 + .1 * Math.sin(t * 3 + i)); });
 });
-shot('vaccine', [0, 2.3, 8.6], [0, 2.1, 7.4], (lt, p, t) => {
-  K.root.visible = true; K.animate(t, { x: 1.35, z: -.6, scale: .5, sit: 1, h: -.5, look: [-.5, -.1, .25 * Math.sin(lt * 1.4)], tailAmp: .4, wag: 2 });
-  placeSyringe(0, 1.5 + Math.sin(t * 1.6) * .08, 0, 1.2, 0, 1.15); syringe.rotation.x = -.15;
-  hypo.visible = hypoV.visible = true; hypo.position.set(0, 3.5, 0); hypo.scale.setScalar(.85); hypoV.position.copy(hypo.position); hypoV.scale.setScalar(.42); hypoV.rotation.y = Math.sin(t) * .6;
-  sparkle(t, [-.2, 1.7, 0], 1.3, 12, .6);
-});
-shot('dose1', [1.2, 3.0, 11.8], [.6, 2.8, 10.6], (lt, p, t) => {
-  showNest(); K.root.visible = cal.visible = true;
-  const ap = sstep(.15, .55, p), cx = lerp(4.6, 1.3, ap) + Math.sin(lt * 5) * .03 * (1 - ap), poke = lt > 3.4;
-  const fl = hop(lt, 3.4, .35, .55), after = sstep(3.9, 4.4, lt);
-  K.animate(t, { x: -1, z: .4, y: NY, sit: 1 - fl * .9, bob: fl, crouch: pulse(lt, 3.4, 3.9, .15) * .4, look: [lerp(.2, .6, after), lerp(0, .25, after), 0], ear: .3 * after, wag: 2.5 + after * 3, puff: after * .5, mouth: lt > 3.4 && lt < 3.9, eye: poke ? .75 : 1 });
-  placeHand(cx + .9, 2.1, .8, -1.5); placeSyringe(cx, 2.1, .8, -1.5, 0, 1); if (ap > .99) { hand.visible = syringe.visible = lt < 4.2; }
+shot('vaccine', [0, 3.3, 8.6], [0, 3.1, 7.4], (lt, p, t) => {
+  K.root.visible = true; K.animate(t, { x: .95, y: TBL, z: -.3, scale: .5, sit: 1, h: -.5, look: [-.5, -.1, .25 * Math.sin(lt * 1.4)], tailAmp: .4, wag: 2 });
+  placeSyringe(0, 2.5 + Math.sin(t * 1.6) * .08, .6, 1.2, 0, 1.15); syringe.rotation.x = -.15;
+  hypo.visible = hypoV.visible = true; hypo.position.set(0, 4.5, .6); hypo.scale.setScalar(.85); hypoV.position.copy(hypo.position); hypoV.scale.setScalar(.42); hypoV.rotation.y = Math.sin(t) * .6;
+  sparkle(t, [-.2, 2.7, .6], 1.3, 12, .6);
+}, 0, 2.6);
+shot('dose1', [1.2, 3.9, 11.8], [.6, 3.7, 10.6], (lt, p, t) => {
+  K.root.visible = cal.visible = true;
+  const PK = cl(/^tiêm$/, 0, 3.4) + .5, ap = sstep(.15, .55, p), cx = lerp(4.6, 1.3, ap) + Math.sin(lt * 5) * .03 * (1 - ap), poke = lt > PK;
+  const fl = hop(lt, PK, .35, .55), after = sstep(PK + .5, PK + 1, lt);
+  K.animate(t, { x: -.9, z: -.2, y: TBL, sit: 1 - fl * .9, bob: fl, crouch: pulse(lt, PK, PK + .5, .15) * .4, look: [lerp(.2, .6, after), lerp(0, .25, after), 0], ear: .3 * after, wag: 2.5 + after * 3, puff: after * .5, mouth: lt > 3.4 && lt < 3.9, eye: poke ? .75 : 1 });
+  placeHand(cx + .9, 3.0, .6, -1.5); placeSyringe(cx, 3.0, .6, -1.5, 0, 1); if (ap > .99) { hand.visible = syringe.visible = lt < PK + .8; }
   cal.position.set(-.6, 4.95, -5.5); cal.scale.setScalar(.6);
   const st = ease(clamp((p - .72) / .12)); stamps[0].visible = st > 0; stamps[0].scale.setScalar(lerp(1.8, 1, st)); stamps[1].visible = stamps[2].visible = false;
-  setShield(lerp(.3, .55, sstep(.72, 1, p)), t); shield.position.x = -1; if (p > .72) sparkle(t, [-1, 1.5, .4], 2.6, 16, .8);
-}, .2);
+  setShield(lerp(.3, .55, sstep(.72, 1, p)), t); shield.position.x = -.9; shield.position.y += TBL; if (p > .72) sparkle(t, [-.9, 2.8, .4], 2.6, 16, .8);
+}, .2, 2.5);
 shot('why', [0, 3.0, 11.5], [0, 2.8, 10.2], (lt, p, t) => {
   showNest(); K.root.visible = true;
   K.animate(t, { sit: 1, y: NY, z: .2, look: [Math.sin(lt * 1.6) * .6, -.12, .22 * Math.sin(lt * .9)], eye: 1.05, wag: 2 }); setShield(.55, t);
@@ -214,7 +224,7 @@ shot('why', [0, 3.0, 11.5], [0, 2.8, 10.2], (lt, p, t) => {
   placeSyringe(-4.4, 3.3, 1.2, Math.PI / 2, 0, 1.3);
 });
 shot('dose2', [0, 3.4, 13.6], [0, 3.5, 12.6], (lt, p, t) => {
-  showNest(); K.root.visible = cal.visible = true;
+  K.root.visible = cal.visible = true;
   const m = trot(lt, [-2.6, 1.6], [1.3, 1.0], 0, 2.1, -.25);
   K.animate(t, { ...m, sit: sstep(2.1, 2.7, lt), wag: 2.6, look: [sstep(2.7, 3.1, lt) * .3, 0, 0], tailUp: .7, bob: m.w ? Math.abs(Math.sin(m.ph)) * .05 : 0 });
   cal.position.set(0, 4.95, -5.5); cal.scale.setScalar(.72); stamps[0].visible = true; stamps[1].visible = p > .55; stamps[2].visible = false;
@@ -227,13 +237,13 @@ shot('final', [0, 3.2, 12.4], [0, 3.1, 11], (lt, p, t) => {
   cal.position.set(0, 4.95, -5.5); cal.scale.setScalar(.72); stamps[0].visible = stamps[1].visible = true; const s3 = ease(clamp((p - .45) / .12)); stamps[2].visible = s3 > 0; stamps[2].scale.setScalar(lerp(1.8, 1, s3));
   setShield(lerp(.8, 1, sstep(.45, .8, p)), t); shield.position.y += jump; if (p > .45) sparkle(t, [0, 1.6, .5], 2.7, 30, 1.2); if (p > .5) showHearts(t, [0, 3.4, .8], 5);
 });
-shot('rabies', [-3, 3.0, 11.8], [-1, 2.8, 10.4], (lt, p, t) => {
-  showNest(); K.root.visible = cal.visible = true;
+shot('rabies', [-2, 3.9, 11.4], [-.6, 3.7, 10.2], (lt, p, t) => {
+  K.root.visible = cal.visible = true;
   const g = sstep(.4, 1.0, lt);
-  K.animate(t, { sit: 1, y: NY, z: .2, paw: g, lick: 1, look: [.1 * g, .5 * g, .18 * g], mouth: g > .5 && ((lt * 4) % 1) < .35, eye: lerp(1, .7, g), wag: 1.5 });
-  setShield(.9, t); cal.position.set(0, 4.95, -5.5); cal.scale.setScalar(.72); stamps.forEach((s, i) => s.visible = i == 0); slots.forEach((s, i) => s.material.color.set(i > 0 ? 0xFFD3D3 : 0xFFFFFF));
-  placeSyringe(1.7, 2.0 + Math.sin(t * 1.5) * .08, 1.6, -.6, 0, .6); syringe.userData.liq.material.color.set(0xFF5A6A); syringe.userData.liq.material.emissive.set(0xE03050);
-});
+  K.animate(t, { sit: 1, y: TBL, z: -.2, paw: g, lick: 1, look: [.1 * g, .5 * g, .18 * g], mouth: g > .5 && ((lt * 4) % 1) < .35, eye: lerp(1, .7, g), wag: 1.5 });
+  setShield(.9, t); shield.position.y += TBL; cal.position.set(0, 4.95, -5.5); cal.scale.setScalar(.72); stamps.forEach((s, i) => s.visible = i == 0); slots.forEach((s, i) => s.material.color.set(i > 0 ? 0xFFD3D3 : 0xFFFFFF));
+  placeSyringe(1.7, 3.1 + Math.sin(t * 1.5) * .08, 1.0, -.6, 0, .6); syringe.userData.liq.material.color.set(0xFF5A6A); syringe.userData.liq.material.emissive.set(0xE03050);
+}, 0, 2.5);
 shot('home', [0, 3.5, 14.2], [-1.5, 3.4, 12.8], (lt, p, t) => {
   K.root.visible = stranger.root.visible = nope.visible = true;
   const m = trot(lt, [1.6, 1.4], [-2.2, .6], 0, 2.7, -1.9);
@@ -247,12 +257,12 @@ shot('after', [-1.2, 2.9, 10.5], [-.4, 2.6, 9.4], (lt, p, t) => {
   placeHand(.7 + Math.sin(t * 1.6) * .35, 1.9 + Math.sin(t * 3.2) * .05, 2.0, -Math.PI / 2);
   zs.forEach((z, i) => { const u = (t * .3 + i / 3) % 1; z.visible = true; z.position.set(1.0 + i * .4, 2.6 + u * 1.8, 1.4); z.scale.setScalar(.6 + u * .6); z.material.opacity = 1 - u; }); showHearts(t, [0, 2.4, 1.6], 3); setShield(.9, t);
 });
-shot('vet', [0, 3.0, 11.2], [0, 2.9, 10], (lt, p, t) => {
-  showNest(); K.root.visible = hand.visible = cal.visible = true;
-  K.animate(t, { sit: 1, y: NY, z: .3, look: [.5 + .1 * Math.sin(t * 2), -.2, -.18], eye: 1, wag: 2.4, bob: .02 * Math.sin(t * 5) });
-  placeHand(2.1, 2.3 + Math.sin(t * 1.4) * .08, .9, -Math.PI / 2); showHearts(t, [-1.2, 3.4, .8], 2);
+shot('vet', [0, 3.9, 11.2], [0, 3.8, 10], (lt, p, t) => {
+  K.root.visible = hand.visible = cal.visible = true;
+  K.animate(t, { sit: 1, y: TBL, z: -.1, look: [.5 + .1 * Math.sin(t * 2), -.2, -.18], eye: 1, wag: 2.4, bob: .02 * Math.sin(t * 5) });
+  placeHand(2.1, 3.4 + Math.sin(t * 1.4) * .08, .5, -Math.PI / 2); showHearts(t, [-1.2, 4.5, .8], 2);
   cal.position.set(-.3, 4.95, -5.5); cal.scale.setScalar(.55);
-});
+}, 0, 2.5);
 shot('recap', [0, 3.3, 12.2], [0, 3.5, 11], (lt, p, t) => {
   showNest(); K.root.visible = cal.visible = true;
   const hs = [.8, 2.7, 4.6].map(a => hop(lt, a, .55, .65)), j = Math.max(...hs);
@@ -280,17 +290,23 @@ window.renderAt = (t) => {
   let bi = beats.findIndex((b, i) => t >= (i === 0 ? 0 : b.s0) && t < b.next - (i + 1 < beats.length ? .35 : 0)); if (bi < 0) bi = beats.length - 1;
   const b = beats[bi], s0 = bi === 0 ? 0 : b.s0, e0 = bi + 1 < beats.length ? b.next - .35 : TOTAL;
   optional.forEach(o => o.visible = false);
+  const loc = LOC[b.shot]; world.decor.visible = world.rug.visible = loc === 'room';
+  for (const k in locs) locs[k].group.visible = k === loc;
+  const LC = loc === 'room' ? { bg: 0xDDE8D6, fog: [0xE6E4CF, 26, 60], keyCol: 0xFFE1B8, keyI: 3.0, hemi: [0xFFF3E0, 0xC9A57A, 1.1] } : locs[loc];
+  scene.background.set(LC.bg); scene.fog.color.set(LC.fog[0]); scene.fog.near = LC.fog[1]; scene.fog.far = LC.fog[2];
+  key.color.set(LC.keyCol); key.intensity = LC.keyI; hemi.color.set(LC.hemi[0]); hemi.groundColor.set(LC.hemi[1]); hemi.intensity = LC.hemi[2];
   cal.scale.setScalar(1); syringe.userData.liq.material.color.set(0xFFA23A); syringe.userData.liq.material.emissive.set(0xFF8A00);
   sparks.forEach(s => s.material.color.set(0xFFE27A)); stamps.forEach(x => x.scale.setScalar(1)); slots.forEach(s => s.material.color.set(0xFFFFFF)); hand.rotation.set(0, 0, 0);
   hypo.scale.setScalar(1); hypoV.scale.setScalar(1); nope.scale.setScalar(1);
   $('meter').style.opacity = 0; $('end').style.opacity = 0; document.querySelectorAll('.vlabel').forEach(e => e.style.opacity = 0);
   const m = shotMeta[b.shot], lt = t - s0, dur = e0 - s0, p = clamp(lt / dur);
-  m.fn(lt, p, t);
+  curBeat = b; curT = t; curK = (REF[b.shot] || dur) / dur;
+  m.fn(lt * curK, p, t);
   const kp = kitten.root.visible ? kitten.root.position : V(0, 0, 0), f = m.follow || 0;
   const cam = C(m.camA, m.camB, ease(p)), sw = Math.sin(t * .7) * .06;
   camera.position.set(cam[0] + sw + kp.x * f * .7, cam[1] + Math.sin(t * .9) * .04, cam[2]);
-  camera.lookAt(lerp(LOOK.x, kp.x, f), LOOK.y, lerp(LOOK.z, kp.z, f * .5));
-  world.update(t);
+  camera.lookAt(lerp(LOOK.x, kp.x, f), m.lookY, lerp(LOOK.z, kp.z, f * .5));
+  world.update(t); if (locs[loc]) locs[loc].update(t);
   const cap = $('cap'), chip = $('chip'); let cur = null, ci = -1;
   b.chunks.forEach((c, i) => c.forEach(w => { if (t >= w.s && t < w.e + .08) { cur = w; ci = i; } }));
   if (cur) {
