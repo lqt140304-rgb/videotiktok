@@ -91,7 +91,9 @@ if (night) {
   label.innerHTML = '';
 }
 
-const composer = new EffectComposer(renderer);
+const pr = renderer.getPixelRatio();
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, samples: 4 }));   // MSAA để nét mảnh không bị đứt thành chấm
+composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), night ? 0.55 : 0.08, 0.5, 0.98);
 composer.addPass(bloom);

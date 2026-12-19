@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { checkerTexture, floralTexture } from './parts.js';
 
@@ -11,7 +11,11 @@ const G2 = (() => {
 })();
 const flat = (c, e = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: G2, ...e });
 const HULL = new THREE.MeshBasicMaterial({ color: 0x3b2424, side: THREE.BackSide });
-HULL.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.02;'); };
+// Viền dày đều theo màn hình (không đổi khi xa/gần): đẩy đỉnh theo pháp tuyến, tỉ lệ với độ sâu.
+HULL.onBeforeCompile = (s) => {
+  s.vertexShader = s.vertexShader.replace('#include <begin_vertex>',
+    'float dH = -(modelViewMatrix * vec4(position, 1.0)).z; vec3 transformed = position + normal * (0.0030 * dH);');
+};
 
 // ===== Khối cơ bản. userData.k = màu: các khối cùng màu trong một nhóm sẽ được gộp liền mạch =====
 const mk = (geo, color, pos = [0, 0, 0], { rot, scale } = {}) => {
@@ -23,7 +27,8 @@ const C = (r, len, c, p, o) => mk(new THREE.CapsuleGeometry(r, len, 6,14), c, p,
 const RB = (w, h, d, c, p, o, rad = 0.04) => mk(new RoundedBoxGeometry(w, h, d, 4, rad), c, p, o);
 const CONE = (r, h, c, p, o) => mk(new THREE.ConeGeometry(r, h, 20), c, p, o);
 
-function hull(m) { const h = new THREE.Mesh(m.geometry, HULL); m.add(h); }
+// Pháp tuyến mượt tuyệt đối cho viền: nối mọi đỉnh trùng vị trí, nên viền không bị nứt ở cạnh/đáy nón/mép.
+function hull(m) { const g = toCreasedNormals(m.geometry.clone(), Math.PI); m.add(new THREE.Mesh(g, HULL)); }
 function inScope(o, group) { for (let p = o.parent; p && p !== group; p = p.parent) if (p.userData.bake) return false; return true; }
 
 // Gộp mọi mesh có userData.k trong nhóm thành mỗi màu một khối, thêm viền ngoài.
@@ -135,7 +140,6 @@ export function makeBinC() {
     tuft(head, 0x6a4a38, sph(0.6, 0.22, 0).add(new THREE.Vector3(x * 0.4, 0, z * 0.5)), new THREE.Vector3(x * 1.4, 1, z), len, rad);   // chỏm tóc nhiều lọn
   for (const s of [-1, 1]) for (let k = 0; k < 4; k++)                                                                                  // lông má xù
     tuft(head, fur, sph(0.6, 1.78 + k * 0.13, s * (1.12 + k * 0.05)), new THREE.Vector3(s * 0.9, -0.15 - k * 0.2, 0.35), 0.15, 0.06);
-  for (let i = 0; i < 5; i++) tuft(head, fur, sph(0.6, 0.95, -0.6 + i * 0.3), new THREE.Vector3(0, 0.9, -0.2 + (i % 2) * 0.3), 0.08, 0.04);  // lông tơ trán
   const r = 0.62;
   for (const s of [-1, 1]) {
     eye(head, r, 1.72, s * 0.45, 0.07); brow(head, r, 1.5, s * 0.45, 0.04, 0.011, s * 0.1);
