@@ -5,11 +5,13 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { makeBin, makeBaTu, makeAnhHai } from './characters.js';
 import { makeThanDep } from './dep.js';
+import { makeBinC, makeBaTuC, makeAnhHaiC } from './chiikawa.js';
 import { makeAlley, skyTexture } from './env.js';
 
 const params = new URLSearchParams(location.search);
 const sceneName = params.get('scene') || 'cast';
 const night = sceneName === 'dep';
+const chii = params.get('style') === 'chiikawa';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -55,7 +57,11 @@ if (night) {
   animated.push((t) => { dep.rotation.y = Math.sin(t * 0.5) * 0.35; dep.position.y = Math.sin(t * 1.5) * 0.06; });
   label.innerHTML = '<span>Thần Dép (4200 chiếc dép, 1 InstancedMesh)</span>';
 } else {
-  const cast = [
+  const cast = chii ? [
+    { obj: makeBinC(), x: 0.05, z: 0.5, name: 'Bin' },
+    { obj: makeBaTuC(), x: -0.95, z: -0.3, name: 'Bà Tư' },
+    { obj: makeAnhHaiC(), x: 0.95, z: -0.3, name: 'Anh Hai' },
+  ] : [
     { obj: makeBin(), x: 0.1, z: 1.0, name: 'Bin' },
     { obj: makeBaTu(), x: -1.2, z: -0.6, name: 'Bà Tư' },
     { obj: makeAnhHai(), x: 1.25, z: -0.4, name: 'Anh Hai' },
@@ -69,12 +75,13 @@ if (night) {
       if (head) { head.rotation.z = Math.sin(t * 1.3 + i) * 0.04; head.rotation.y = Math.sin(t * 0.8 + i) * 0.1; }
       c.obj.position.y = Math.abs(Math.sin(t * 1.6 + i)) * 0.03;
       const armR = c.obj.getObjectByName('armR');
-      if (armR && c.name === 'Bin') armR.rotation.z = 2.5 + Math.sin(t * 4) * 0.12;   // Bin vẫy tay chào
+      if (armR && c.name === 'Bin') armR.rotation.z = (chii ? 2.3 : 2.5) + Math.sin(t * 4) * 0.12;   // Bin vẫy tay chào
       const armL = c.obj.getObjectByName('armL');
       if (armL && c.name === 'Bin') armL.rotation.z = armL.userData.rest + Math.sin(t * 1.6) * 0.04;
     });
   });
   if (params.get('cam') === 'face') { camera.position.set(0.1, 3.1, 4.0); camera.lookAt(0.1, 3.05, 1.0); }
+  else if (chii) { camera.position.set(0.1, 1.0, 6.2); camera.lookAt(0, 0.8, 0); }
   else { camera.position.set(0.3, 1.2, 6.6); camera.lookAt(0, 2.05, 0); }
   label.innerHTML = '';
 }
