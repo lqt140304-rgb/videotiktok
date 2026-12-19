@@ -47,4 +47,19 @@ await shot('youtube_banner.png', 2560, 1440, `
   shadow(-1.8, -.3, 4.4); shadow(-4.2, .6, 3.2);
   cross(-3.1, 4.6, .3, 1.2, 0xE5675A); heart(-5.3, 3.9, .6, .55, 0xFF7A99); heart(-.2, 2.5, .5, .4, 0xFFB3C6);
   camera.fov = 20; camera.updateProjectionMatrix(); camera.position.set(0, 1.25, 30); camera.lookAt(0, 1.25, 0); renderer.render(scene, camera);`);
+
+// ---------- THUMBNAIL YouTube 1280x720 ----------
+await shot('youtube_thumbnail.png', 1280, 720, `
+  scene.background = bgTex((g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#BFEFE0'); gr.addColorStop(1, '#FFE2CC'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.35)'; for (const [x, y, r] of [[.08, .2, .22], [.55, .95, .2], [.95, .1, .18]]) { g.beginPath(); g.arc(x * w, y * h, r * h, 0, 7); g.fill(); }
+    const F = '800 {S}px "Be Vietnam Pro","Nunito","DejaVu Sans",sans-serif', line = (t, x, y, size, fill, stroke) => { g.font = F.replace('{S}', size); g.textAlign = 'left'; g.lineJoin = 'round'; g.lineWidth = size * .16; g.strokeStyle = stroke; g.strokeText(t, x, y); g.fillStyle = fill; g.fillText(t, x, y); };
+    line('MÈO CON', w * .52, h * .3, h * .125, '#FFFFFF', '#35556e'); line('2 THÁNG', w * .52, h * .5, h * .145, '#FFD23F', '#35556e'); line('PHẢI TIÊM!', w * .52, h * .71, h * .125, '#FF6B5A', '#35556e');
+    g.fillStyle = '#35556e'; g.font = F.replace('{S}', h * .045); g.fillText('4 bệnh nguy hiểm', w * .52, h * .86);
+  });
+  kitten.root.visible = true; kitten.animate(1.2, { sit: 1, x: -1.6, z: .5, h: .25, paw: 1, wave: .9, look: [.05, .05, .1], eye: 1.15, mouth: true, wag: 3, tailUp: .7 });
+  X.setShield(.65, 1.2); X.scene.children.forEach(o => { if (o.isMesh && o.geometry.type === 'SphereGeometry' && o.material.isShaderMaterial) o.position.set(-1.6, 1.4, .55); });
+  shadow(-1.6, .5, 3.6);
+  const bd = mk(new THREE.CylinderGeometry(.5, .5, .12, 32), std(0xE5675A, .4), -3.35, 3.0, .5); bd.rotation.x = Math.PI / 2; cross(-3.35, 3.0, .62, .9, 0xFFFFFF); heart(-3.5, 1.3, .6, .5, 0xFF7A99);
+  camera.fov = 26; camera.updateProjectionMatrix(); camera.position.set(0, 1.9, 13); camera.lookAt(-.6, 1.6, 0); renderer.render(scene, camera);`);
 await br.close(); srv.close();
