@@ -40,7 +40,7 @@ await shot('youtube_banner.png', 2560, 1440, `
     g.fillStyle = 'rgba(255,255,255,.35)'; for (const [x, y, r] of [[.08, .2, .13], [.3, .85, .1], [.62, .15, .08], [.92, .75, .16], [.97, .12, .07]]) { g.beginPath(); g.arc(x * w, y * h, r * h, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(229,103,90,.18)'; for (const [x, y] of [[.12, .75], [.45, .12], [.7, .88], [.88, .3], [.05, .4], [.55, .8]]) { const X0 = x * w, Y0 = y * h; g.beginPath(); g.arc(X0, Y0, 34, 0, 7); g.fill(); for (const [dx, dy] of [[-48, -44], [-16, -66], [16, -66], [48, -44]]) { g.beginPath(); g.arc(X0 + dx, Y0 + dy, 15, 0, 7); g.fill(); } }
     const sx = w * (1370 / 2560), tx = (t, y, size, col) => { g.fillStyle = col; g.font = '800 ' + size + 'px "Be Vietnam Pro","Nunito","DejaVu Sans",sans-serif'; g.textAlign = 'left'; g.fillText(t, sx, y); };
-    tx('Mèo con', h * .445, h * .074, '#35556e'); tx('khỏe mạnh', h * .525, h * .074, '#35556e'); tx('Tiêm phòng • Chăm sóc', h * .595, h * .031, '#E5675A');
+    tx('Bé Cam', h * .46, h * .105, '#35556e'); tx('Mèo con khỏe mạnh', h * .54, h * .048, '#E5675A'); tx('Tiêm phòng • Chăm sóc • Yêu thương', h * .6, h * .025, '#6b8a99');
   });
   mama.root.visible = true; mama.animate(1.2, { sit: 1, x: -1.8, z: -.3, h: -.15, look: [.1, 0, -.05], eye: .6, wag: 1.2, tailAmp: .3 });
   kitten.root.visible = true; kitten.animate(1.2, { sit: 1, x: -4.2, z: .6, h: .35, look: [-.1, .1, .1], eye: 1.15, mouth: true, wag: 3, paw: 1, wave: .8, tailUp: .7 });
