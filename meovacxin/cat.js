@@ -2,7 +2,7 @@ import { THREE, lerp, clamp, sstep, hash, soft, canvasTex } from './common.js';
 import { VARIANTS, bonesFor } from './rig.js';
 
 const MESH = { kitten: await (await fetch('build/cat_kitten.json')).json(), mama: await (await fetch('build/cat_mama.json')).json() };
-const QS = new URLSearchParams(location.search), SHELLS = +(QS.get('shells') ?? 0), FUR_LEN = .045, DENSITY = 34;
+const QS = new URLSearchParams(location.search), SHELLS = +(QS.get('shells') ?? 10), FUR_LEN = .07, DENSITY = 38;
 const ss = sstep;
 
 // bảng màu: main = màu nền, dark = màu vằn/mảng tối, white = màu trắng
@@ -48,7 +48,8 @@ function geometryFor(name, P) {
     c.lerp(PINK, clamp(inner * 1.2)).lerp(PINK, blush * (name === 'kitten' ? .75 : .4));
     c.multiplyScalar(lerp(.78, 1, ss(-.8, .35, ny)) * (1 + spk * .04));
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-    fl[i] = clamp(1 - .7 * inner - .45 * ss(S.face.eyeZ - .1, S.face.eyeZ + .08, z) * hm, .2, 1.2);
+    const eyeD = Math.hypot(ax - S.face.eyeX, y - S.face.eyeY, z - S.face.eyeZ), nose = Math.hypot(ax, y - S.face.eyeY + .22, z - S.face.eyeZ);
+    fl[i] = clamp(1 - .7 * inner - .45 * ss(S.face.eyeZ - .1, S.face.eyeZ + .08, z) * hm, .2, 1.2) * (1 - .9 * ss(.3, .14, eyeD) * hm) * (1 - .8 * ss(.2, .08, nose) * hm);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nor, 3));

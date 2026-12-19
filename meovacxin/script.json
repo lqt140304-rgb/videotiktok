@@ -28,7 +28,7 @@
   {
    "id": "virus",
    "shot": "virus",
-   "text": "Mèo con hay gặp ba nhóm bệnh: giảm bạch cầu, viêm mũi khí quản và calicivirus."
+   "text": "Mèo con hay gặp bốn nhóm bệnh: giảm bạch cầu, viêm mũi khí quản, calicivirus, và chlamydia gây viêm kết mạc."
   },
   {
    "id": "spread",
@@ -48,7 +48,7 @@
   {
    "id": "vaccine",
    "shot": "vaccine",
-   "text": "Vắc xin giống như cho cơ thể xem trước mặt kẻ thù."
+   "text": "Vắc xin phối hợp bốn bệnh giống như cho cơ thể xem trước mặt kẻ thù."
   },
   {
    "id": "dose1",
@@ -100,5 +100,6 @@
    "shot": "outro",
    "text": "Bé nhà bạn đã tiêm đủ mũi chưa?"
   }
- ]
+ ],
+ "voice": "Hải Đăng"
 }

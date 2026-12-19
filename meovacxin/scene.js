@@ -34,7 +34,7 @@ const shieldMat = new THREE.ShaderMaterial({
 const shield = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 36), shieldMat); shield.scale.set(2.7, 2.7, 2.7); scene.add(shield);
 
 // viruses
-const VCOL = [0xB06AD8, 0x6BC96B, 0xEF6A9C];
+const VCOL = [0xB06AD8, 0x6BC96B, 0xEF6A9C, 0xF2A33A];
 function makeVirus(c) {
   const g = new THREE.Group(); const m = soft(c, .5);
   const b = new THREE.Mesh(new THREE.SphereGeometry(.5, 24, 18), m); b.castShadow = true; g.add(b);
@@ -50,7 +50,7 @@ function makeVirus(c) {
   const mo = new THREE.Mesh(new THREE.TorusGeometry(.09, .018, 8, 14, Math.PI), new THREE.MeshBasicMaterial({ color: 0x3a1f4a })); mo.position.set(0, -.12, .48); mo.rotation.z = Math.PI; g.add(mo);
   return g;
 }
-const viruses = Array.from({ length: 7 }, (_, i) => { const v = makeVirus(VCOL[i % 3]); scene.add(v); return v; });
+const viruses = Array.from({ length: 7 }, (_, i) => { const v = makeVirus(VCOL[i % 4]); scene.add(v); return v; });
 
 // syringe + hand
 const syringe = new THREE.Group(); {
@@ -171,8 +171,8 @@ shot('two', [3.2, 3.3, 12.8], [1.5, 3.0, 11.2], (lt, p, t) => {
   virusAt(0, lerp(-6, -2.6, sstep(.3, 1, p)), 1.9, 1.2, t, .6); virusAt(1, lerp(6, 3.2, sstep(.4, 1, p)), 1.4, 2, t, .6);
 }, .3);
 shot('virus', [0, 1.9, 10], [0, 1.9, 9.7], (lt, p, t) => {
-  virusAt(0, -1.5, 1.9, 0, t, .7); virusAt(1, 0, 1.9, 0, t + 1, .7); virusAt(2, 1.5, 1.9, 0, t + 2, .7);
-  [0, 1, 2].forEach(i => { $('stage').querySelectorAll('.vlabel')[i].style.opacity = sstep(.18 + i * .25, .26 + i * .25, p); });
+  [-1.8, -.6, .6, 1.8].forEach((x, i) => virusAt(i, x, 1.9, 0, t + i, .56));
+  [0, 1, 2, 3].forEach(i => { $('stage').querySelectorAll('.vlabel')[i].style.opacity = sstep(.15 + i * .2, .22 + i * .2, p); });
 });
 shot('spread', [2, 3.4, 14.2], [-.5, 3.1, 12.8], (lt, p, t) => {
   K.root.visible = shoe.visible = true; shoe.position.set(-4.2, 0, 2.4); shoe.rotation.y = .6;
