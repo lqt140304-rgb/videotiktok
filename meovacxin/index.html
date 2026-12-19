@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Mèo con và vắc xin</title>
+<style>
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:100vw;height:100vh;font-family:"Be Vietnam Pro","Nunito","DejaVu Sans",sans-serif;font-weight:800}
+canvas{display:block;width:100%;height:100%}
+#chip{position:absolute;top:9.5vh;left:50%;transform:translateX(-50%);background:rgba(40,52,60,.78);color:#fff;
+  padding:.9vh 4vw;border-radius:99px;font-size:3.9vw;white-space:nowrap;opacity:0}
+#cap{position:absolute;bottom:17vh;width:100%;text-align:center;color:#FFF6DC;font-size:9.2vw;line-height:1.1;
+  -webkit-text-stroke:.9vw #3b2a1a;paint-order:stroke fill;text-shadow:0 .5vw 0 #3b2a1a;opacity:0}
+#meter{position:absolute;left:6vw;top:16vh;width:46vw;opacity:0;color:#fff;font-size:3.3vw;white-space:nowrap}
+#meter .bar{height:2.6vw;border-radius:9vw;background:rgba(40,52,60,.6);overflow:hidden;margin-top:.8vh}
+#meter .fill{height:100%;background:linear-gradient(90deg,#ffcf5c,#ff9d2e);border-radius:9vw}
+#meter span{background:rgba(40,52,60,.78);padding:.5vh 2vw;border-radius:99px}
+.vlabel{position:absolute;top:57vh;transform:translateX(-50%);background:#fff;color:#5a2f6e;border-radius:99px;
+  padding:.8vh 2.2vw;font-size:3vw;opacity:0;white-space:nowrap}
+#end{position:absolute;top:18vh;width:100%;text-align:center;color:#fff;font-size:8vw;opacity:0;
+  -webkit-text-stroke:.9vw #3b2a1a;paint-order:stroke fill}
+</style></head>
+<body><div id="stage"><canvas id="c"></canvas>
+<div id="chip"></div><div id="cap"></div>
+<div id="meter"><span>Kháng thể từ mẹ</span><div class="bar"><div class="fill"></div></div></div>
+<div class="vlabel" style="left:19%">Giảm bạch cầu</div><div class="vlabel" style="left:50%">Viêm mũi khí quản</div><div class="vlabel" style="left:81%">Calicivirus</div>
+<div id="end">Bé nhà bạn tiêm<br>đủ mũi chưa?</div>
+</div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="scene.js"></script>
+</body></html>

@@ -1,0 +1,104 @@
+{
+ "beats": [
+  {
+   "id": "hook",
+   "shot": "hook",
+   "text": "Mèo con hai tháng tuổi trông khỏe re, nhưng thật ra bé chưa an toàn đâu."
+  },
+  {
+   "id": "mom",
+   "shot": "mom",
+   "text": "Lúc mới sinh, mèo con được mẹ truyền kháng thể qua sữa đầu."
+  },
+  {
+   "id": "shield",
+   "shot": "shield",
+   "text": "Kháng thể này như một lớp áo giáp nhỏ, bảo vệ bé khỏi bệnh."
+  },
+  {
+   "id": "fade",
+   "shot": "fade",
+   "text": "Nhưng lớp áo giáp ấy mỏng dần theo từng tuần."
+  },
+  {
+   "id": "two",
+   "shot": "two",
+   "text": "Đến khoảng hai tháng tuổi, áo giáp yếu đi, mầm bệnh bắt đầu có cửa vào."
+  },
+  {
+   "id": "virus",
+   "shot": "virus",
+   "text": "Mèo con hay gặp ba nhóm bệnh: giảm bạch cầu, viêm mũi khí quản và calicivirus."
+  },
+  {
+   "id": "spread",
+   "shot": "spread",
+   "text": "Chúng lây rất dễ, qua chất thải, nước mũi, và cả quần áo, giày dép của người."
+  },
+  {
+   "id": "weak",
+   "shot": "weak",
+   "text": "Mèo con còn bé, sức đề kháng chưa đủ, nên bệnh có thể nặng rất nhanh."
+  },
+  {
+   "id": "stray",
+   "shot": "stray",
+   "text": "Với mèo nhặt ngoài đường, càng cần để ý, vì mình không biết mẹ bé đã từng tiêm hay chưa."
+  },
+  {
+   "id": "vaccine",
+   "shot": "vaccine",
+   "text": "Vắc xin giống như cho cơ thể xem trước mặt kẻ thù."
+  },
+  {
+   "id": "dose1",
+   "shot": "dose1",
+   "text": "Mũi đầu tiên tiêm khoảng tám tuần tuổi, giúp cơ thể bắt đầu học cách phòng thủ."
+  },
+  {
+   "id": "why",
+   "shot": "why",
+   "text": "Nhưng kháng thể mẹ còn sót có thể cản vắc xin, nên một mũi là chưa đủ."
+  },
+  {
+   "id": "dose2",
+   "shot": "dose2",
+   "text": "Vì vậy phải nhắc lại sau ba đến bốn tuần."
+  },
+  {
+   "id": "final",
+   "shot": "final",
+   "text": "Mũi cuối cùng khi bé đủ mười sáu tuần tuổi, lúc này áo giáp mới thật sự vững."
+  },
+  {
+   "id": "rabies",
+   "shot": "rabies",
+   "text": "Vắc xin dại thường tiêm khoảng mười hai đến mười sáu tuần."
+  },
+  {
+   "id": "home",
+   "shot": "home",
+   "text": "Trong lúc chưa tiêm đủ, hãy giữ bé ở trong nhà, tránh tiếp xúc mèo lạ."
+  },
+  {
+   "id": "after",
+   "shot": "after",
+   "text": "Sau tiêm, bé có thể hơi lờ đờ một hai hôm. Cho bé nghỉ ngơi và theo dõi nhé."
+  },
+  {
+   "id": "vet",
+   "shot": "vet",
+   "text": "Lịch cụ thể tùy từng bé, hãy hỏi bác sĩ thú y."
+  },
+  {
+   "id": "recap",
+   "shot": "recap",
+   "text": "Nhớ nhé: tám tuần, mười hai tuần, mười sáu tuần. Mỗi mũi tiêm là thêm một lớp áo giáp."
+  },
+  {
+   "id": "outro",
+   "shot": "outro",
+   "text": "Bé nhà bạn đã tiêm đủ mũi chưa?"
+  }
+ ]
+}
