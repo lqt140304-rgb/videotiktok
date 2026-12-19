@@ -49,7 +49,11 @@ function bake(group) {
     const m = new THREE.Mesh(mergeGeometries(geos), flat(k)); m.castShadow = m.receiveShadow = true; hull(m); group.add(m);
   }
 }
-function finish(root) { root.traverse((o) => { if (o.userData.bake) bake(o); }); root.userData.bake = true; bake(root); root.userData.bake = false; }
+function finish(root) {
+  const gs = []; root.traverse((o) => { if (o.userData.bake) gs.push(o); });
+  gs.reverse().forEach(bake);
+  root.userData.bake = true; bake(root); root.userData.bake = false;
+}
 function textured(geo, map, pos, o = {}) {
   const m = new THREE.Mesh(geo, flat(0xffffff, { map })); m.castShadow = true;
   m.position.set(...pos); if (o.rot) m.rotation.set(...o.rot); if (o.scale) m.scale.set(...o.scale); hull(m); return m;
@@ -107,12 +111,20 @@ function arm(side, { x, y, rest = 0.7 }) {
   a.name = side > 0 ? 'armR' : 'armL'; a.userData.rest = side * rest; a.userData.bake = true; return a;
 }
 
-// Dép tổ ong: đế dày bo tròn + quai vòm trắng; chân thú nằm trong quai.
+// Dép tổ ong: đế dày bo tròn + quai vòm trắng; chân thú nằm trong quai. Chân và dép là nhóm riêng để diễn hoạt.
 function foot(g, furColor, sole, { x, r = 0.13 }) {
-  g.add(S(r, furColor, [x, 0.11, 0.04], { scale: [1, 0.72, 1.3] }));
-  g.add(RB(r * 2.5, 0.075, r * 4.2, sole, [x, 0.04, 0.07], {}, 0.036));
-  const strap = mk(new THREE.TorusGeometry(r * 0.95, 0.03, 8, 20, Math.PI), 0xffffff, [x, 0.075, 0.03]); g.add(strap);
-  g.add(S(0.03, 0xffffff, [x, 0.08, 0.23]));                                       // nút quai
+  const f = new THREE.Group(); f.position.set(x, 0, 0); f.name = x < 0 ? 'footL' : 'footR'; f.userData.bake = true;
+  f.add(S(r, furColor, [0, 0.11, 0.04], { scale: [1, 0.72, 1.3] }));
+  const shoe = new THREE.Group(); shoe.name = 'shoe'; shoe.userData.bake = true; shoe.userData.soleColor = sole;
+  shoe.add(RB(r * 2.5, 0.075, r * 4.2, sole, [0, 0.04, 0.07], {}, 0.036));
+  shoe.add(mk(new THREE.TorusGeometry(r * 0.95, 0.03, 8, 20, Math.PI), 0xffffff, [0, 0.075, 0.03]));
+  shoe.add(S(0.03, 0xffffff, [0, 0.08, 0.23]));
+  f.add(shoe); g.add(f);
+}
+export function setSole(actor, side, hex) {
+  const shoe = actor.getObjectByName(side < 0 ? 'footL' : 'footR').getObjectByName('shoe');
+  shoe.children.forEach((m) => { if (m.isMesh && m.material.color.getHex() === shoe.userData.soleColor) m.material.color.setHex(hex); });
+  shoe.userData.soleColor = hex;
 }
 
 // ============ BIN: bé thỏ ============
@@ -243,4 +255,33 @@ export function makeAnhHaiC() {
   head.add(new THREE.Mesh(mergeGeometries(sg), fm(0x5a3d33)));
   root.add(head);
   finish(root); return root;
+}
+
+// ============ DÂN XÓM PHỤ: chuột, mèo, chó, gấu, thỏ với màu lông và áo khác nhau ============
+const FURS = [0xf3e3c6, 0xd9c2a3, 0xb7b0a8, 0xe8d2b0, 0x9a8a7a, 0xf0d9d4, 0xc8b8d8, 0xe2c48a];
+const SHIRTS = [0xe05a4a, 0x4a90d9, 0x5cb85c, 0xf0ad4e, 0x9b6ad9, 0xd96aa0, 0x4ab8b0];
+export function makeVillager(i) {
+  const rnd = (() => { let s = 97 + i * 131; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+  const kinds = ['mouse', 'cat', 'dog', 'bear', 'rabbit'], kind = kinds[i % kinds.length];
+  const fur = FURS[Math.floor(rnd() * FURS.length)], shirt = SHIRTS[Math.floor(rnd() * SHIRTS.length)], pink = 0xf0a4b0;
+  const big = 0.9 + rnd() * 0.3, root = new THREE.Group();
+  foot(root, fur, 0x2f7cf0, { x: -0.16, r: 0.12 }); foot(root, fur, 0xe44a4a, { x: 0.16, r: 0.12 });
+  root.add(S(0.33, fur, [0, 0.4, 0], { scale: [1, 1.05, 0.92] }));
+  root.add(S(0.34, shirt, [0, 0.36, 0], { scale: [1.02, 0.6, 0.95] }));
+  for (const s of [-1, 1]) { const a = arm(s, { x: 0.3, y: 0.52, rest: 0.7 }); a.add(C(0.085, 0.1, fur, [0, -0.1, 0])); a.add(S(0.09, fur, [0, -0.2, 0.01])); root.add(a); }
+  const head = new THREE.Group(); head.position.set(0, 1.0, 0); head.scale.set(1.1, 0.95, 1); head.name = 'head'; head.userData.bake = true;
+  const r = 0.58; head.add(S(r, fur, [0, 0, 0]));
+  for (const s of [-1, 1]) {
+    if (kind === 'mouse') { head.add(S(0.2, fur, [s * 0.4, 0.45, -0.04], { scale: [1, 1, 0.35] })); head.add(S(0.13, pink, [s * 0.4, 0.45, 0.0], { scale: [1, 1, 0.3] })); }
+    if (kind === 'cat') head.add(CONE(0.16, 0.28, fur, [s * 0.3, 0.46, 0], { rot: [0, 0, -s * 0.4] }));
+    if (kind === 'dog') head.add(C(0.1, 0.24, 0xa08060, [s * 0.5, -0.05, 0.02], { rot: [0, 0, s * 0.25] }));
+    if (kind === 'bear') head.add(S(0.15, fur, [s * 0.36, 0.42, -0.02]));
+    if (kind === 'rabbit') { head.add(C(0.1, 0.4, fur, [s * 0.22, 0.7, -0.02], { rot: [0, 0, -s * 0.12] })); head.add(C(0.06, 0.3, pink, [s * 0.22, 0.7, 0.05], { rot: [0, 0, -s * 0.12] })); }
+    eye(head, r, 1.7, s * 0.42, 0.062); cheek(head, r, 1.9, s * 0.8, 0.085, 0xff9db0);
+    brow(head, r, 1.5, s * 0.42, 0.04, 0.01, s * 0.1);
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), fm(kind === 'dog' || kind === 'bear' ? 0x2a1a1c : 0xf08a9a)); nose.scale.set(1.3, 0.85, 0.8); place(head, r, nose, 1.88, 0, 0);
+  for (const s of [-1, 1]) arc(head, r, 1.99, s * 0.045, 0.03, 0.007, Math.PI, Math.PI);
+  root.add(head); finish(root); root.scale.setScalar(0.8 * big);
+  return root;
 }

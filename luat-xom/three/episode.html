@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Luật Xóm #1: Mất dép</title>
+<style>
+  html,body{margin:0;background:#000;overflow:hidden;font-family:"Be Vietnam Pro","Segoe UI",system-ui,Arial,sans-serif}
+  #stage{position:relative;width:100vw;height:100vh}
+  canvas{display:block}
+  #wm{position:absolute;top:3.2%;left:0;right:0;text-align:center;color:rgba(255,255,255,.82);font-weight:800;letter-spacing:.35em;font-size:2.1vh;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  #cap{position:absolute;left:4%;right:4%;bottom:15%;text-align:center;color:#fff;font-weight:900;font-size:4.6vh;line-height:1.18;
+       -webkit-text-stroke:.5vh #1a1020;paint-order:stroke fill;text-shadow:0 .5vh 1vh rgba(0,0,0,.55)}
+  #cap .y{color:#ffd23f}#cap .r{color:#ff4b3a}
+  #end{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,#3a2a6a 0%,#140f28 80%);color:#fff;text-align:center}
+  #end h1{font-size:8vh;margin:0 0 1.4vh;letter-spacing:.06em}#end p{font-size:3vh;margin:.4vh 0;opacity:.9}#end .nx{margin-top:4vh;font-size:3.2vh;color:#ffd23f;font-weight:900}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="stage"><div id="wm">LUẬT XÓM</div><div id="cap"></div>
+<div id="end"><h1>LUẬT XÓM</h1><p>Tập 1 · Mất dép</p><p>Theo dõi để biết luật tiếp theo</p><div class="nx">Tập sau: Mùng 1 không quét nhà</div></div></div>
+<script type="module" src="./src/ep1.js"></script>
+</body></html>
