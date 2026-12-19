@@ -44,6 +44,7 @@ if (night) {
   scene.add(sun, sun.target);
   const rim = new THREE.DirectionalLight(0x8ab8ff, 0.9); rim.position.set(-6, 4, -5); scene.add(rim);
   scene.add(makeAlley());
+  if (chii) { const fill = new THREE.DirectionalLight(0xfff0e0, 1.1); fill.position.set(0.5, 2.5, 8); scene.add(fill); }
 }
 
 const animated = [];
@@ -58,9 +59,9 @@ if (night) {
   label.innerHTML = '<span>Thần Dép (4200 chiếc dép, 1 InstancedMesh)</span>';
 } else {
   const cast = chii ? [
-    { obj: makeBinC(), x: 0.05, z: 0.5, name: 'Bin' },
-    { obj: makeBaTuC(), x: -0.95, z: -0.3, name: 'Bà Tư' },
-    { obj: makeAnhHaiC(), x: 0.95, z: -0.3, name: 'Anh Hai' },
+    { obj: makeBinC(), x: -0.05, z: 0.9, name: 'Bin' },
+    { obj: makeBaTuC(), x: -1.2, z: -0.1, name: 'Bà Tư' },
+    { obj: makeAnhHaiC(), x: 1.25, z: -0.1, name: 'Anh Hai' },
   ] : [
     { obj: makeBin(), x: 0.1, z: 1.0, name: 'Bin' },
     { obj: makeBaTu(), x: -1.2, z: -0.6, name: 'Bà Tư' },
@@ -81,7 +82,7 @@ if (night) {
     });
   });
   if (params.get('cam') === 'face') { camera.position.set(0.1, 3.1, 4.0); camera.lookAt(0.1, 3.05, 1.0); }
-  else if (chii) { camera.position.set(0.1, 1.0, 6.2); camera.lookAt(0, 0.8, 0); }
+  else if (chii) { camera.position.set(0.1, 1.0, 7.6); camera.lookAt(0, 0.75, 0); }
   else { camera.position.set(0.3, 1.2, 6.6); camera.lookAt(0, 2.05, 0); }
   label.innerHTML = '';
 }
