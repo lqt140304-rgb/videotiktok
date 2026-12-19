@@ -230,14 +230,14 @@ export function buildWorld(scene) {
     const mouse = new THREE.Group(); mk(new THREE.SphereGeometry(.28, 16, 12), soft(0xB4BCC6, .8), 0, .2, 0, mouse).scale.set(1, .75, 1.4);
     for (const s of [-1, 1]) { mk(new THREE.SphereGeometry(.1, 10, 8), soft(0xF7A8B8, .8), s * .13, .38, .1, mouse); mk(new THREE.SphereGeometry(.028, 8, 6), soft(0x1c1411, .3), s * .1, .26, .36, mouse); }
     mk(new THREE.SphereGeometry(.03, 8, 6), soft(0xF28FA0, .4), 0, .22, .4, mouse); mk(new THREE.TorusGeometry(.25, .012, 6, 20, 3.8), soft(0xF7A8B8, .8), -.1, .03, -.3, mouse).rotation.x = Math.PI / 2;
-    mouse.position.set(-1.6, 0, 3.3); mouse.rotation.y = .6; toys2.add(mouse);
-    const ball = mk(new THREE.SphereGeometry(.26, 18, 14), soft(0xFFD27A, .5), 1.7, .26, 3.0, toys2); for (let i = 0; i < 3; i++) { const t = mk(new THREE.TorusGeometry(.262, .02, 6, 24), soft(i % 2 ? 0xE5484D : 0x4C9AD9, .5), 1.7, .26, 3.0, toys2); t.rotation.set(i * 1.1, i * .7, 0); }
-    mk(new THREE.SphereGeometry(.07, 10, 8), soft(0xE6C34A, .25), 1.7, .52, 3.0, toys2);
+    mouse.position.set(-3.3, 0, 2.8); mouse.rotation.y = .6; toys2.add(mouse);
+    const ball = mk(new THREE.SphereGeometry(.26, 18, 14), soft(0xFFD27A, .5), 3.3, .26, 3.0, toys2); for (let i = 0; i < 3; i++) { const t = mk(new THREE.TorusGeometry(.262, .02, 6, 24), soft(i % 2 ? 0xE5484D : 0x4C9AD9, .5), 3.3, .26, 3.0, toys2); t.rotation.set(i * 1.1, i * .7, 0); }
+    mk(new THREE.SphereGeometry(.07, 10, 8), soft(0xE6C34A, .25), 3.3, .52, 3.0, toys2);
     const fish = new THREE.Group(); mk(new THREE.SphereGeometry(.3, 16, 12), soft(0xF4A24C, .8), 0, .16, 0, fish).scale.set(1.5, .6, .7); const tl = mk(new THREE.ConeGeometry(.2, .3, 3), soft(0xE58F7B, .8), -.55, .16, 0, fish); tl.rotation.z = Math.PI / 2;
-    mk(new THREE.SphereGeometry(.035, 8, 6), soft(0x1c1411, .3), .3, .22, .17, fish); fish.position.set(.2, 0, 3.9); fish.rotation.y = -.5; toys2.add(fish);
+    mk(new THREE.SphereGeometry(.035, 8, 6), soft(0x1c1411, .3), .3, .22, .17, fish); fish.position.set(2.6, 0, 3.9); fish.rotation.y = -.5; toys2.add(fish);
     const wand = new THREE.Group(); mk(new THREE.CylinderGeometry(.03, .03, 1.6, 8), soft(0x8a5a30, .6), 0, 0, 0, wand).rotation.z = Math.PI / 2; for (let i = 0; i < 5; i++) { const f = mk(new THREE.SphereGeometry(.12, 8, 6), soft([0xF7A8B8, 0x8DC3BC, 0xFFD27A][i % 3], .8), .85 + i * .05, .02, (i - 2) * .1, wand); f.scale.set(1.4, .25, .45); }
-    wand.position.set(-.4, .05, 4.3); wand.rotation.y = .3; toys2.add(wand);
-    const tun = mk(new THREE.TorusGeometry(.6, .32, 12, 28, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8DC3BC, roughness: 1, bumpMap: noiseTex(64, 4, 6), bumpScale: 2 }), 3.0, 0, 3.4, toys2); tun.rotation.set(0, .5, 0);
+    wand.position.set(-3.0, .05, 3.9); wand.rotation.y = .3; toys2.add(wand);
+    const tun = mk(new THREE.TorusGeometry(.6, .32, 12, 28, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8DC3BC, roughness: 1, bumpMap: noiseTex(64, 4, 6), bumpScale: 2 }), 4.4, 0, 1.8, toys2); tun.rotation.set(0, .5, 0);
     shadowy(toys2); decor.add(toys2);
   }
   // cây treo dây leo

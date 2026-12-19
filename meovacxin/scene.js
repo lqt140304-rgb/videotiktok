@@ -58,39 +58,54 @@ const viruses = Array.from({ length: 7 }, (_, i) => { const v = makeVirus(VCOL[i
 
 // syringe + hand
 const syringe = new THREE.Group(); {
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xE8F6FF, transparent: true, opacity: .45, roughness: .1 });
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, 1.3, 24), glass); barrel.rotation.x = Math.PI / 2;
-  const liq = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .95, 20), new THREE.MeshStandardMaterial({ color: 0xFFA23A, emissive: 0xFF8A00, emissiveIntensity: .55 })); liq.rotation.x = Math.PI / 2; liq.position.z = .1;
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .8, 10), soft(0xDDE6EE, .4)); rod.rotation.x = Math.PI / 2; rod.position.z = -.85;
-  const th = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, .06, 20), soft(0x4C9AD9, .4)); th.rotation.x = Math.PI / 2; th.position.z = -1.28;
-  const fl = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .06, 20), glass); fl.rotation.x = Math.PI / 2; fl.position.z = -.62;
-  const nd = new THREE.Mesh(new THREE.CylinderGeometry(.012, .03, .55, 8), new THREE.MeshStandardMaterial({ color: 0xDDDDDD, metalness: .8, roughness: .25 })); nd.rotation.x = -Math.PI / 2; nd.position.z = .92;
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, .15, 10), soft(0xF0F0F0, .4)); hub.rotation.x = -Math.PI / 2; hub.position.z = .68;
-  syringe.add(barrel, liq, rod, th, fl, nd, hub); syringe.traverse(o => o.castShadow = true); scene.add(syringe);
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xEAF7FF, transparent: true, opacity: .32, roughness: .06, clearcoat: 1, side: THREE.DoubleSide });
+  const R = (g, m, z, r = 0) => { const o = new THREE.Mesh(g, m); o.rotation.x = Math.PI / 2; o.position.z = z; syringe.add(o); return o; };
+  // thân ống có vạch chia
+  const tickT = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(40,70,100,.85)'; g.lineWidth = 3; for (let i = 0; i <= 20; i++) { const y = 20 + i * (h - 40) / 20, L = i % 5 == 0 ? 70 : 38; g.beginPath(); g.moveTo(w / 2 - L / 2 - 30, y); g.lineTo(w / 2 + L / 2 - 30, y); g.stroke(); } g.fillStyle = 'rgba(40,70,100,.9)'; g.font = '700 22px sans-serif'; g.save(); g.translate(150, 130); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('VẮC XIN 4 BỆNH', 0, 0); g.restore(); });
+  const barrel = R(new THREE.CylinderGeometry(.2, .2, 1.3, 32, 1, true), glass, 0);
+  const tick = R(new THREE.CylinderGeometry(.205, .205, 1.3, 32, 1, true), new THREE.MeshBasicMaterial({ map: tickT, transparent: true, depthWrite: false }), 0); tick.rotation.y = 1.9;
+  const liq = R(new THREE.CylinderGeometry(.165, .165, .9, 28), new THREE.MeshStandardMaterial({ color: 0xFFA23A, emissive: 0xFF8A00, emissiveIntensity: .5, roughness: .25 }), .12);
+  R(new THREE.SphereGeometry(.165, 20, 12, 0, 6.283, 0, 1.2), new THREE.MeshStandardMaterial({ color: 0xFFB45A, emissive: 0xFF8A00, emissiveIntensity: .45 }), .57).rotation.x = -Math.PI / 2;
+  // nắp đầu ống + đầu côn
+  R(new THREE.CylinderGeometry(.21, .21, .06, 28), soft(0xF4F6F8, .35), .65); R(new THREE.ConeGeometry(.2, .22, 28), glass, .76).rotation.x = -Math.PI / 2;
+  R(new THREE.CylinderGeometry(.07, .1, .16, 16), soft(0x4C9AD9, .35), .92).rotation.x = -Math.PI / 2;
+  const nd = R(new THREE.CylinderGeometry(.012, .028, .6, 12), new THREE.MeshStandardMaterial({ color: 0xE6E9EC, metalness: .9, roughness: .18 }), 1.3); nd.rotation.x = -Math.PI / 2;
+  // pít-tông: nút cao su đen, thanh chữ thập, đĩa ngón cái, cánh tay cầm
+  R(new THREE.CylinderGeometry(.17, .17, .12, 24), soft(0x2c2c34, .8), -.55);
+  for (const rz of [0, Math.PI / 2]) { const f = new THREE.Mesh(new THREE.BoxGeometry(.28, .03, .9), soft(0xF2F4F6, .45)); f.rotation.z = rz; f.position.z = -.95; syringe.add(f); }
+  R(new THREE.CylinderGeometry(.26, .26, .07, 28), soft(0x4C9AD9, .35), -1.42);
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(.8, .1, .08), soft(0xF4F6F8, .4)); fl.position.z = -.62; syringe.add(fl);
+  syringe.traverse(o => o.castShadow = o.material !== glass); scene.add(syringe);
   syringe.userData = { liq, cap: null };
 }
 const hand = new THREE.Group(); {
-  const skin = soft(0xF2BE98, .7), sleeve = soft(0x7CCBC0, .8);
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), skin); palm.scale.set(.42, .3, .5); hand.add(palm);
-  for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(.075, .32, 6, 10), skin); f.rotation.x = Math.PI / 2; f.position.set(-.27 + i * .18, -.1, .5); hand.add(f); }
-  const tb = new THREE.Mesh(new THREE.CapsuleGeometry(.09, .3, 6, 10), skin); tb.rotation.set(0, 0, -1); tb.position.set(.42, .12, .1); hand.add(tb);
-  const wr = new THREE.Mesh(new THREE.CylinderGeometry(.34, .36, .9, 20), sleeve); wr.rotation.x = Math.PI / 2; wr.position.z = -.75; hand.add(wr);
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(.42, .5, 3, 20), sleeve); arm.rotation.x = Math.PI / 2; arm.position.z = -2.6; hand.add(arm);
+  const skin = new THREE.MeshPhysicalMaterial({ color: 0x8FD3EE, roughness: .35, clearcoat: .5 }), coat = soft(0xFFFFFF, .85), cuff = soft(0x5BBFA7, .6);
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), skin); palm.scale.set(.46, .28, .52); hand.add(palm);
+  for (let i = 0; i < 4; i++) { const L = [.9, 1.05, 1, .8][i]; const x = -.3 + i * .2;
+    const f1 = new THREE.Mesh(new THREE.CapsuleGeometry(.078, .26 * L, 6, 12), skin); f1.rotation.x = Math.PI / 2 - .12; f1.position.set(x, -.06, .55 + .1 * L); hand.add(f1);
+    const f2 = new THREE.Mesh(new THREE.CapsuleGeometry(.07, .2 * L, 6, 12), skin); f2.rotation.x = Math.PI / 2 + .55; f2.position.set(x, -.2, .88 + .12 * L); hand.add(f2); }
+  const tb = new THREE.Mesh(new THREE.CapsuleGeometry(.1, .3, 6, 12), skin); tb.rotation.set(.2, 0, -1.05); tb.position.set(.5, .06, .22); hand.add(tb);
+  const tb2 = new THREE.Mesh(new THREE.CapsuleGeometry(.085, .18, 6, 12), skin); tb2.rotation.set(.9, 0, -.5); tb2.position.set(.66, .02, .47); hand.add(tb2);
+  const cf = new THREE.Mesh(new THREE.CylinderGeometry(.33, .37, .3, 24), cuff); cf.rotation.x = Math.PI / 2; cf.position.z = -.55; hand.add(cf);
+  const wr = new THREE.Mesh(new THREE.CylinderGeometry(.42, .5, .9, 24), coat); wr.rotation.x = Math.PI / 2; wr.position.z = -1.15; hand.add(wr);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(.55, .62, 3, 24), coat); arm.rotation.x = Math.PI / 2; arm.position.z = -3; hand.add(arm);
   hand.traverse(o => o.castShadow = true); scene.add(hand);
 }
-// calendar
+// calendar: bảng lịch treo tường có thẻ từng mũi
 const cal = new THREE.Group(); const stamps = [], slots = [];
 {
-  const b = new THREE.Mesh(new THREE.BoxGeometry(6.6, 2.7, .2), soft(0xC98F58, .8)); b.castShadow = b.receiveShadow = true; cal.add(b);
-  const inner = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.3, .06), soft(0xFFF3DD, .9)); inner.position.z = .12; cal.add(inner);
-  const labels = [['8', 'tuần'], ['12', 'tuần'], ['16', 'tuần']];
+  const b = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.2, .2), soft(0xC98F58, .7)); b.castShadow = b.receiveShadow = true; cal.add(b);
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.8, .06), soft(0xFFF3DD, .9)); inner.position.z = .12; cal.add(inner);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(6.4, .62, .08), soft(0xE5675A, .5)); head.position.set(0, 1.12, .16); cal.add(head);
+  const ht = sprite((g, w, h) => { g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = FONT.replace('{S}', 105); g.fillText('LỊCH TIÊM CHỦNG', w / 2, 165); }, 1024, 256, .8); ht.position.set(0, 1.12, .3); ht.renderOrder = 0; ht.material.depthTest = true; cal.add(ht);
+  for (const x of [-2.2, 2.2]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.11, .035, 8, 16), new THREE.MeshStandardMaterial({ color: 0xB9C0C7, metalness: .8, roughness: .3 })); ring.position.set(x, 1.5, .1); cal.add(ring); }
+  const labels = [['MŨI 1', '8', 'tuần'], ['MŨI 2', '12', 'tuần'], ['MŨI 3', '16', 'tuần']];
   labels.forEach((l, i) => {
-    const s = new THREE.Mesh(new THREE.CylinderGeometry(.82, .82, .08, 36), soft(0xFFFFFF, .6)); s.rotation.x = Math.PI / 2; s.position.set(-2.1 + i * 2.1, 0, .2); cal.add(s); slots.push(s);
-    const sp = sprite((g, w, h) => { g.textAlign = 'center'; g.fillStyle = '#6b4a2b'; g.font = FONT.replace('{S}', 110); g.fillText(l[0], w / 2, 130); g.font = FONT.replace('{S}', 52); g.fillText(l[1], w / 2, 190); }, 256, 256, 1.6);
-    sp.position.set(-2.1 + i * 2.1, 0, .35); cal.add(sp);
-    const st = new THREE.Group(); const disc = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, .1, 36), soft(0x58C06B, .5)); disc.rotation.x = Math.PI / 2; st.add(disc);
-    const ck = sprite((g, w, h) => { g.strokeStyle = '#fff'; g.lineWidth = 34; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(60, 135); g.lineTo(110, 185); g.lineTo(200, 75); g.stroke(); }, 256, 256, 1.4); ck.position.z = .1; st.add(ck);
-    st.position.set(-2.1 + i * 2.1, 0, .3); cal.add(st); stamps.push(st);
+    const tex = canvasTex(256, 300, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#F6E6D0'; g.fillRect(0, 0, w, 58); g.textAlign = 'center'; g.fillStyle = '#8a5a30'; g.font = '800 38px sans-serif'; g.fillText(l[0], w / 2, 42); g.fillStyle = '#6b4a2b'; g.font = '800 120px sans-serif'; g.fillText(l[1], w / 2, 190); g.font = '700 52px sans-serif'; g.fillText(l[2], w / 2, 250); g.strokeStyle = '#E7D6BC'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); });
+    const s = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.1, .08), new THREE.MeshStandardMaterial({ map: tex, roughness: .7 })); s.position.set(-2.1 + i * 2.1, -.28, .2); s.castShadow = true; cal.add(s); slots.push(s);
+    const st = new THREE.Group(); const disc = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .1, 32), soft(0x58C06B, .45)); disc.rotation.x = Math.PI / 2; st.add(disc);
+    const ck = sprite((g, w, h) => { g.strokeStyle = '#fff'; g.lineWidth = 34; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(60, 135); g.lineTo(110, 185); g.lineTo(200, 75); g.stroke(); }, 256, 256, .62); ck.position.z = .1; st.add(ck);
+    st.position.set(-2.1 + i * 2.1 + .58, -1.08, .34); cal.add(st); stamps.push(st);
   });
   cal.position.set(0, 4.95, -5.5); scene.add(cal);
 }
@@ -203,7 +218,7 @@ shot('stray', [-3.5, 3.4, 11.5], [-1.5, 2.8, 9.5], (lt, p, t) => {
 });
 shot('vaccine', [0, 3.3, 8.6], [0, 3.1, 7.4], (lt, p, t) => {
   K.root.visible = true; K.animate(t, { x: .95, y: TBL, z: -.3, scale: .5, sit: 1, h: -.5, look: [-.5, -.1, .25 * Math.sin(lt * 1.4)], tailAmp: .4, wag: 2 });
-  placeSyringe(0, 2.5 + Math.sin(t * 1.6) * .08, .6, 1.2, 0, 1.15); syringe.rotation.x = -.15;
+  placeSyringe(-.2, 2.7 + Math.sin(t * 1.6) * .08, .6, .95, 0, .9); syringe.rotation.x = -.15;
   hypo.visible = hypoV.visible = true; hypo.position.set(0, 4.5, .6); hypo.scale.setScalar(.85); hypoV.position.copy(hypo.position); hypoV.scale.setScalar(.42); hypoV.rotation.y = Math.sin(t) * .6;
   sparkle(t, [-.2, 2.7, .6], 1.3, 12, .6);
 }, 0, 2.6);
