@@ -8,3 +8,4 @@ __pycache__/
 noicom/build/frames/
 noicom/build/final.mp4
 noicom/build/subs.ass
+meovacxin/build/v_*.npy
