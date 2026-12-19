@@ -331,4 +331,5 @@ window.renderAt = (t) => {
   renderer.render(scene, camera);
   return bi;
 };
+window.__x = { camera, renderer, scene, kitten, mama, world, locs, key, hemi, setShield, $ };
 window.ready = true;
