@@ -1,5 +1,5 @@
 import { THREE, lerp, clamp, ease, sstep, hash, V, std, soft, canvasTex, sprite, FONT } from './common.js';
-import { makeCat, ORANGE, CREAM, GREY } from './cat.js';
+import { makeCat, ORANGE, CALICO, GREY } from './cat.js';
 import { buildWorld } from './world.js';
 
 const TL = await (await fetch('build/timeline.json')).json();
@@ -14,15 +14,15 @@ const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
 
 const key = new THREE.DirectionalLight(0xFFE1B8, 3.0); key.position.set(-5, 10, 7); key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048); key.shadow.camera.left = -10; key.shadow.camera.right = 10; key.shadow.camera.top = 10; key.shadow.camera.bottom = -10;
-key.shadow.bias = -.0006; key.shadow.radius = 6; scene.add(key);
+key.shadow.bias = -.0004; key.shadow.normalBias = .05; key.shadow.radius = 6; scene.add(key);
 scene.add(new THREE.HemisphereLight(0xFFF3E0, 0xC9A57A, 1.1));
 const fill = new THREE.DirectionalLight(0xBFD8FF, .7); fill.position.set(6, 4, 4); scene.add(fill);
 
 const world = buildWorld(scene);
 const { nest, box, win, toys } = world;
-const kitten = makeCat(ORANGE); scene.add(kitten.root);
-const mama = makeCat(CREAM); scene.add(mama.root);
-const stranger = makeCat(GREY); scene.add(stranger.root);
+const kitten = makeCat('kitten', ORANGE); scene.add(kitten.root);
+const mama = makeCat('mama', CALICO); scene.add(mama.root);
+const stranger = makeCat('kitten', GREY); scene.add(stranger.root);
 
 // shield
 const shieldMat = new THREE.ShaderMaterial({
@@ -130,7 +130,7 @@ function placeSyringe(x, y, z, ry, rx = 0, s = 1) { syringe.visible = true; syri
 function placeHand(x, y, z, ry) { hand.visible = true; hand.scale.setScalar(.9); hand.position.set(x, y, z); hand.rotation.set(0, ry, 0); }
 const setShield = (v, t, who = K) => {
   shield.visible = v > .01; shieldMat.uniforms.uS.value = v; shieldMat.uniforms.uT.value = t;
-  const rp = who.root.position, sc = who.root.scale.x; shield.position.set(rp.x, rp.y + 1.45 * sc, rp.z + .15); shield.scale.setScalar(lerp(2.4, 2.8, clamp(v)) * sc);
+  const rp = who.root.position, sc = who.root.scale.x; shield.position.set(rp.x, rp.y + .95 * sc, rp.z + .05); shield.scale.setScalar(lerp(1.15, 1.3, clamp(v)) * sc);
 };
 const metered = v => { $('meter').style.opacity = 1; $('meter').querySelector('.fill').style.width = Math.round(clamp(v) * 100) + '%'; };
 const showNest = () => { nest.visible = true; };
@@ -144,10 +144,10 @@ shot('hook', [1.5, 3.3, 13.8], [.5, 2.9, 11.2], (lt, p, t) => {
   K.animate(t, { ...m, sit, paw: wv, wave: 1, mouth: lt > 3.7 && lt < 4.5 && ((lt * 5) % 1) < .6, look: [Math.sin(lt * 1.3) * .2 * sit, -.05, 0], wag: 5, tailAmp: .7, tailUp: .75 * (1 - sit) + .5 * sit, bob: m.w ? Math.abs(Math.sin(m.ph)) * .05 : 0 });
   showHearts(t, [kpos().x + 1.4, 3, kpos().z], lt > 3.5 ? 3 : 0);
 }, .55);
-shot('mom', [-.5, 3.0, 12.8], [.4, 2.7, 11.2], (lt, p, t) => {
+shot('mom', [-.5, 3.4, 15], [.3, 3.1, 13.6], (lt, p, t) => {
   showNest(); K.root.visible = mama.root.visible = true;
-  mama.animate(t, { lie: 1, eye: .45, wag: 1, tailAmp: .2, look: [.35, .1, -.1], y: NY, x: -.9, z: .1, h: 1.15 });
-  const m = trot(lt, [3.9, 1.5], [1.7, 1.1], 0, 2.3, -1.45), d = Math.hypot(m.x, m.z), nuz = sstep(2.4, 3, lt);
+  mama.animate(t, { lie: 1, eye: .45, wag: 1, tailAmp: .2, look: [-.1, .0, -.05], y: NY, x: -1.3, z: -.3, h: .65 });
+  const m = trot(lt, [3.9, 1.6], [1.5, .9], 0, 2.3, -1.2), d = Math.hypot(m.x, m.z), nuz = sstep(2.4, 3, lt);
   K.animate(t, { ...m, scale: .6, y: NY * sstep(2.9, 2.3, d), w: m.w, look: [0, nuz * (.22 + .12 * Math.sin(lt * 6)), 0], eye: lerp(1, .7, nuz), crouch: nuz * .15 });
   for (let i = 0; i < 12; i++) { const u = (t * .22 + i / 12) % 1, mk = milk[i]; mk.visible = true; mk.position.lerpVectors(V(-.1, 1.0, .6), V(1.5, 1.0, 1.1), u); mk.position.y += Math.sin(u * Math.PI) * .9; mk.scale.setScalar(.7 + Math.sin(u * Math.PI)); mk.material.opacity = Math.sin(u * Math.PI); }
   showHearts(t, [-.4, 2.2, .4], 3);
