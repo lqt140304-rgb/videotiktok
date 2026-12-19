@@ -81,7 +81,11 @@ if (night) {
       if (armL && c.name === 'Bin') armL.rotation.z = armL.userData.rest + Math.sin(t * 1.6) * 0.04;
     });
   });
-  if (params.get('cam') === 'face') { camera.position.set(0.1, 3.1, 4.0); camera.lookAt(0.1, 3.05, 1.0); }
+  if (params.get('cam') === 'face') {
+    const w = cast[Number(params.get('who') || 0)].obj; w.updateMatrixWorld(true);
+    const hp = new THREE.Vector3(); w.getObjectByName('head').getWorldPosition(hp);
+    camera.position.set(hp.x, hp.y, hp.z + 2.2); camera.lookAt(hp);
+  }
   else if (chii) { camera.position.set(0.1, 1.0, 7.6); camera.lookAt(0, 0.75, 0); }
   else { camera.position.set(0.3, 1.2, 6.6); camera.lookAt(0, 2.05, 0); }
   label.innerHTML = '';
