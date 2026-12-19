@@ -65,7 +65,7 @@ export function makeAlley() {
   const roadC = document.createElement('canvas'); roadC.width = 256; roadC.height = 1024;
   const rg = roadC.getContext('2d'); rg.fillStyle = '#5b5b6b'; rg.fillRect(0, 0, 256, 1024);
   for (let i = 0; i < 600; i++) { rg.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`; rg.fillRect(Math.random() * 256, Math.random() * 1024, 8, 4); }
-  rg.fillStyle = '#f2ede0'; for (let i = 0; i < 8; i++) rg.fillRect(122, i * 128 + 10, 12, 70);
+  rg.fillStyle = '#d9d2bf'; for (let i = 0; i < 8; i++) rg.fillRect(122, i * 128 + 10, 12, 70);
   const rt = new THREE.CanvasTexture(roadC); rt.colorSpace = THREE.SRGBColorSpace; rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.repeat.set(1, 2);
   const road = new THREE.Mesh(new THREE.PlaneGeometry(7, L + 12), cel(0xffffff, { map: rt }));
   road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -L / 2 + 6); road.receiveShadow = true; root.add(road);
@@ -109,14 +109,14 @@ export function makeAlley() {
 export function skyTexture() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
   const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 1024);
-  gr.addColorStop(0, '#2f7fe0'); gr.addColorStop(0.55, '#7fc0f5'); gr.addColorStop(1, '#fbe2bb');
+  gr.addColorStop(0, '#3f86d8'); gr.addColorStop(0.55, '#8fbfe8'); gr.addColorStop(1, '#f1d9b8');
   g.fillStyle = gr; g.fillRect(0, 0, 512, 1024);
   const r = rng(11);
   for (let i = 0; i < 14; i++) {
     const x = r() * 512, y = 120 + r() * 520, s = 60 + r() * 90;
     for (let k = 0; k < 9; k++) {
       const cg = g.createRadialGradient(x + (k - 4) * s * 0.35, y + r() * 24, 2, x + (k - 4) * s * 0.35, y, s * 0.6);
-      cg.addColorStop(0, 'rgba(255,255,255,.95)'); cg.addColorStop(1, 'rgba(255,255,255,0)');
+      cg.addColorStop(0, 'rgba(255,255,255,.7)'); cg.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = cg; g.fillRect(0, 0, 512, 1024);
     }
   }

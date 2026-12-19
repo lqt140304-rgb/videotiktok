@@ -54,7 +54,7 @@ function critter({ color, cheek, mouth, feet = [0x2f7cf0, 0x2f7cf0] }) {
 
 // BIN: bé tròn kem, khăn rằn, dép tổ ong xanh, chỏm tóc.
 export function makeBinC() {
-  const { g, head } = critter({ color: 0xfff3df, cheek: '#ff9db0', mouth: 'w' });
+  const { g, head } = critter({ color: 0xf3e3c6, cheek: '#ff9db0', mouth: 'w' });
   const tex = checkerTexture('#e03030', '#ffffff', 5); tex.repeat.set(5, 1);
   g.add(part(new THREE.TorusGeometry(0.42, 0.085, 14, 30), 0xffffff, [0, 0.6, 0.02], { rot: [Math.PI / 2, 0, 0], material: flat(0xffffff, { map: tex }), outline: 0.03 }));
   g.add(part(new THREE.CapsuleGeometry(0.06, 0.16, 6, 10), 0xffffff, [0.2, 0.42, 0.38], { rot: [0.1, 0, 0.1], material: flat(0xffffff, { map: tex }), outline: 0.03 }));
@@ -64,7 +64,7 @@ export function makeBinC() {
 
 // BÀ TƯ: bé tròn tím nhạt, búi tóc bạc, yếm hoa, quạt nan.
 export function makeBaTuC() {
-  const { g, head } = critter({ color: 0xf1ecf6, cheek: '#ff9db0', mouth: 'flat', feet: [0x9b6b46, 0x9b6b46] });
+  const { g, head } = critter({ color: 0xe6dff0, cheek: '#ff9db0', mouth: 'flat', feet: [0x9b6b46, 0x9b6b46] });
   head.add(S(0.22, 0xd0d0dc, [0, 0.64, -0.1]));
   head.add(P(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 8), 0xefc95e, [0.08, 0.78, -0.08], { rot: [0, 0, 1.15], outline: 0.2 }));
   g.add(P(new THREE.TorusGeometry(0.385, 0.1, 12, 30), 0xf6b9cc, [0, 0.42, 0], { rot: [Math.PI / 2, 0, 0], scale: [1, 1, 0.9] }));
@@ -78,7 +78,7 @@ export function makeBaTuC() {
 
 // ANH HAI: bé tròn màu đào, mũ bảo hiểm đen, gile cam, hai dép khác màu.
 export function makeAnhHaiC() {
-  const { g, head } = critter({ color: 0xffe3c6, cheek: '#ff8f86', mouth: 'open', feet: [0x2f7cf0, 0xe44a4a] });
+  const { g, head } = critter({ color: 0xf5d3b0, cheek: '#ff8f86', mouth: 'open', feet: [0x2f7cf0, 0xe44a4a] });
   head.add(P(new THREE.SphereGeometry(0.66, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.4), 0x2a2a34, [0, 0.14, -0.04], { outline: 0.02 }));
   head.add(P(new THREE.BoxGeometry(0.4, 0.04, 0.2), 0x2a2a34, [0, 0.4, 0.58], { rot: [0.3, 0, 0], outline: 0.03 }));
   g.add(P(new THREE.TorusGeometry(0.385, 0.11, 12, 30), 0xff8a2a, [0, 0.45, 0], { rot: [Math.PI / 2, 0, 0], scale: [1, 1, 0.9] }));

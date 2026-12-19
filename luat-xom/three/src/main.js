@@ -17,7 +17,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = night ? 1.0 : 0.95;
+renderer.toneMappingExposure = night ? 1.0 : 0.84;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
@@ -35,14 +35,14 @@ if (night) {
 } else {
   scene.background = skyTexture();
   scene.fog = new THREE.Fog(0xf6dcc0, 26, 60);
-  scene.add(new THREE.HemisphereLight(0xbfe0ff, 0xffd3a0, 1.0));
-  const sun = new THREE.DirectionalLight(0xffe2b0, 2.6);          // nắng vàng gắt, bóng dài
+  scene.add(new THREE.HemisphereLight(0xc9dcff, 0xf0c9a0, 1.05));
+  const sun = new THREE.DirectionalLight(0xffd9a8, 1.9);          // nắng vàng gắt, bóng dài
   sun.position.set(7, 6, 5); sun.target.position.set(0, 1, -4);
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 14, bottom: -6, near: 1, far: 50 });
   scene.add(sun, sun.target);
-  const rim = new THREE.DirectionalLight(0x8ab8ff, 1.4); rim.position.set(-6, 4, -5); scene.add(rim);
+  const rim = new THREE.DirectionalLight(0x8ab8ff, 0.9); rim.position.set(-6, 4, -5); scene.add(rim);
   scene.add(makeAlley());
 }
 
@@ -88,7 +88,7 @@ if (night) {
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), night ? 0.55 : 0.18, 0.6, 0.95);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), night ? 0.55 : 0.08, 0.5, 0.98);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
