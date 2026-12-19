@@ -12,7 +12,8 @@ const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsh
 const part = args.includes('--part') ? args[args.indexOf('--part') + 1].split('/').map(Number) : [0, 1];
 const pg = await br.newPage({ viewport: { width: W, height: H } });
 pg.on('pageerror', e => console.error('PAGEERR', e.message)); pg.on('console', m => { if (m.type() === 'error') console.error('CONSOLE', m.text()); });
-await pg.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await pg.waitForFunction('window.ready===true', null, { timeout: 120000 });
+const PAGE = args.includes('--page') ? args[args.indexOf('--page') + 1] : 'index.html';
+await pg.goto(`http://127.0.0.1:${srv.address().port}/${PAGE}`); await pg.waitForFunction('window.ready===true', null, { timeout: 120000 });
 fs.mkdirSync(path.join(here, 'frames'), { recursive: true });
 if (mode === 'stills') {
   for (const t of args.slice(1).filter(x => !x.startsWith('--') && !isNaN(+x))) { await pg.evaluate(t => window.renderAt(t), +t); await pg.screenshot({ path: path.join(here, 'frames', `still_${(+t).toFixed(1)}.png`) }); console.log('still', t); }
