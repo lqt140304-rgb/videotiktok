@@ -107,9 +107,11 @@ export function buildWorld() {
     }
     for (let i = 0; i < 3; i++) cyl(0.045, 0.045, 0.28, std(i % 2 ? 0x2a7a3a : 0x8a5a1a, { roughness: 0.25, transparent: true, opacity: 0.85 }), x - len / 2 + 0.6 + i * 0.9, 0.94, z + 0.3);
   };
+  const _n0 = root.children.length;
   table(-2.4, -3.0, 3.6, clothM); table(2.6, -3.4, 3.2, cloth2); table(-2.2, -6.4, 3.0, cloth2);
   for (let i = 0; i < 5; i++) { stool(-3.6 + i * 0.75, -2.1, stoolCols[i % 4]); stool(-3.6 + i * 0.75, -3.9, stoolCols[(i + 1) % 4]); }
   for (let i = 0; i < 4; i++) { stool(1.4 + i * 0.75, -2.5, stoolCols[(i + 2) % 4]); stool(1.4 + i * 0.75, -4.3, stoolCols[(i + 3) % 4]); }
+  out.banquet = new THREE.Group(); root.add(out.banquet); root.children.slice(_n0, -1).forEach((o) => out.banquet.add(o));
 
   // ---------- phố hẻm hai bên ----------
   const signTex = (text, bg, fg = '#fff') => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 512, 128); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112); g.fillStyle = fg; g.font = '900 64px system-ui,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 68); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
