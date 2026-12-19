@@ -8,6 +8,7 @@ fs.mkdirSync(path.join(here, 'out'), { recursive: true });
 const SETUP = `
   window.renderAt(1.2); const X = window.__x; const { camera, renderer, scene, kitten, mama, world, locs, key, hemi } = X;
   const { THREE } = await import('./common.js');
+  for (const [n, u] of [['Baloo2X', 'fonts/Baloo2-ExtraBold.ttf'], ['BVP', 'fonts/BeVietnamPro-Bold.ttf']]) { const f = new FontFace(n, "url(" + u + ")"); await f.load(); document.fonts.add(f); }
   for (const k in locs) locs[k].group.visible = false; world.decor.visible = world.rug.visible = world.nest.visible = world.box.visible = false;
   for (const m of [kitten, mama]) m.root.visible = false;
   document.getElementById('cap').style.opacity = 0; document.getElementById('chip').style.opacity = 0; X.setShield(0, 0);
@@ -39,8 +40,8 @@ await shot('youtube_banner.png', 2560, 1440, `
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#CFF3E8'); gr.addColorStop(.55, '#FFF1DC'); gr.addColorStop(1, '#FFD3C0'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,.35)'; for (const [x, y, r] of [[.08, .2, .13], [.3, .85, .1], [.62, .15, .08], [.92, .75, .16], [.97, .12, .07]]) { g.beginPath(); g.arc(x * w, y * h, r * h, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(229,103,90,.18)'; for (const [x, y] of [[.12, .75], [.45, .12], [.7, .88], [.88, .3], [.05, .4], [.55, .8]]) { const X0 = x * w, Y0 = y * h; g.beginPath(); g.arc(X0, Y0, 34, 0, 7); g.fill(); for (const [dx, dy] of [[-48, -44], [-16, -66], [16, -66], [48, -44]]) { g.beginPath(); g.arc(X0 + dx, Y0 + dy, 15, 0, 7); g.fill(); } }
-    const sx = w * (1370 / 2560), tx = (t, y, size, col) => { g.fillStyle = col; g.font = '800 ' + size + 'px "Be Vietnam Pro","Nunito","DejaVu Sans",sans-serif'; g.textAlign = 'left'; g.fillText(t, sx, y); };
-    tx('Bé Cam', h * .46, h * .105, '#35556e'); tx('Mèo con khỏe mạnh', h * .54, h * .048, '#E5675A'); tx('Tiêm phòng • Chăm sóc • Yêu thương', h * .6, h * .025, '#6b8a99');
+    const sx = w * (1370 / 2560), tx = (t, y, size, col, fam) => { g.fillStyle = col; g.font = (fam == 'B' ? '400 ' : '700 ') + size + 'px ' + (fam == 'B' ? 'Baloo2X' : 'BVP'); g.textAlign = 'left'; g.fillText(t, sx, y); };
+    tx('Bé Cam', h * .475, h * .13, '#2F4F68', 'B'); tx('Mèo con khỏe mạnh', h * .545, h * .044, '#E5675A'); tx('Tiêm phòng · Chăm sóc · Yêu thương', h * .605, h * .026, '#6b8a99');
   });
   mama.root.visible = true; mama.animate(1.2, { sit: 1, x: -1.8, z: -.3, h: -.15, look: [.1, 0, -.05], eye: .6, wag: 1.2, tailAmp: .3 });
   kitten.root.visible = true; kitten.animate(1.2, { sit: 1, x: -4.2, z: .6, h: .35, look: [-.1, .1, .1], eye: 1.15, mouth: true, wag: 3, paw: 1, wave: .8, tailUp: .7 });
@@ -53,13 +54,17 @@ await shot('youtube_thumbnail.png', 1280, 720, `
   scene.background = bgTex((g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#BFEFE0'); gr.addColorStop(1, '#FFE2CC'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,.35)'; for (const [x, y, r] of [[.08, .2, .22], [.55, .95, .2], [.95, .1, .18]]) { g.beginPath(); g.arc(x * w, y * h, r * h, 0, 7); g.fill(); }
-    const F = '800 {S}px "Be Vietnam Pro","Nunito","DejaVu Sans",sans-serif', line = (t, x, y, size, fill, stroke) => { g.font = F.replace('{S}', size); g.textAlign = 'left'; g.lineJoin = 'round'; g.lineWidth = size * .16; g.strokeStyle = stroke; g.strokeText(t, x, y); g.fillStyle = fill; g.fillText(t, x, y); };
-    line('MÈO CON', w * .52, h * .3, h * .125, '#FFFFFF', '#35556e'); line('2 THÁNG', w * .52, h * .5, h * .145, '#FFD23F', '#35556e'); line('PHẢI TIÊM!', w * .52, h * .71, h * .125, '#FF6B5A', '#35556e');
-    g.fillStyle = '#35556e'; g.font = F.replace('{S}', h * .045); g.fillText('4 bệnh nguy hiểm', w * .52, h * .86);
+    const pill = (t, x, y, size, bg, fg, fam = 'BVP') => { g.font = '700 ' + size + 'px ' + fam; const tw = g.measureText(t).width, ph = size * .5, pw = size * .8; g.fillStyle = bg; g.beginPath(); g.roundRect(x, y - size * .95, tw + pw, size * 1.55, size); g.fill(); g.fillStyle = fg; g.textAlign = 'left'; g.fillText(t, x + pw / 2, y + size * .05); return tw + pw; };
+    const big = (t, x, y, size, fill) => { g.font = '400 ' + size + 'px Baloo2X'; g.textAlign = 'left'; g.lineJoin = 'round'; g.fillStyle = '#2F4F68'; for (let d = 1; d <= size * .06; d++) g.fillText(t, x + d, y + d); g.lineWidth = size * .09; g.strokeStyle = '#2F4F68'; g.strokeText(t, x, y); g.fillStyle = fill; g.fillText(t, x, y); };
+    const X0 = w * .55;
+    pill('CHỦ NUÔI CẦN BIẾT', X0, h * .16, h * .047, '#E5675A', '#FFFFFF');
+    big('Mèo 2 tháng', X0, h * .45, h * .125, '#FFFFFF');
+    big('phải tiêm!', X0, h * .7, h * .16, '#FFD23F');
+    pill('Vắc xin 4 bệnh', X0, h * .88, h * .045, '#2F4F68', '#FFFFFF');
   });
-  kitten.root.visible = true; kitten.animate(1.2, { sit: 1, x: -1.6, z: .5, h: .25, paw: 1, wave: .9, look: [.05, .05, .1], eye: 1.15, mouth: true, wag: 3, tailUp: .7 });
-  X.setShield(.65, 1.2); X.scene.children.forEach(o => { if (o.isMesh && o.geometry.type === 'SphereGeometry' && o.material.isShaderMaterial) o.position.set(-1.6, 1.4, .55); });
-  shadow(-1.6, .5, 3.6);
-  const bd = mk(new THREE.CylinderGeometry(.5, .5, .12, 32), std(0xE5675A, .4), -3.35, 3.0, .5); bd.rotation.x = Math.PI / 2; cross(-3.35, 3.0, .62, .9, 0xFFFFFF); heart(-3.5, 1.3, .6, .5, 0xFF7A99);
+  kitten.root.visible = true; kitten.animate(1.2, { sit: 1, x: -2.35, z: .5, h: .25, paw: 1, wave: .9, look: [.05, .05, .1], eye: 1.15, mouth: true, wag: 3, tailUp: .7 });
+  X.setShield(.65, 1.2); X.scene.children.forEach(o => { if (o.isMesh && o.geometry.type === 'SphereGeometry' && o.material.isShaderMaterial) o.position.set(-2.35, 1.4, .55); });
+  shadow(-2.35, .5, 3.6);
+  const bd = mk(new THREE.CylinderGeometry(.5, .5, .12, 32), std(0xE5675A, .4), -4.1, 3.0, .5); bd.rotation.x = Math.PI / 2; cross(-4.1, 3.0, .62, .9, 0xFFFFFF); heart(-4.2, 1.3, .6, .5, 0xFF7A99);
   camera.fov = 26; camera.updateProjectionMatrix(); camera.position.set(0, 1.9, 13); camera.lookAt(-.6, 1.6, 0); renderer.render(scene, camera);`);
 await br.close(); srv.close();
