@@ -3,7 +3,7 @@ import numpy as np, wave, os, json
 here=os.path.dirname(os.path.abspath(__file__)); sr=44100
 total=json.load(open(os.path.join(here,'build/timeline.json')))['total']+3
 n=int(total*sr); out=np.zeros(n)
-bpm=84; beat=60/bpm
+bpm=100; beat=60/bpm
 # C maj pentatonic arpeggio over a gentle I-vi-IV-V loop
 chords=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]]
 def f(m): return 440*2**((m-69)/12)

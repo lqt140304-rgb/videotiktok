@@ -1,27 +1,27 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Mèo con và vắc xin</title>
+<html><head><meta charset="utf-8"><title>Bé Cam kể chuyện</title>
 <style>
+@font-face{font-family:"Baloo 2";src:url(fonts/Baloo2-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Bold.ttf);font-weight:700}
 html,body{margin:0;background:#000;overflow:hidden}
-#stage{position:relative;width:100vw;height:100vh;font-family:"Be Vietnam Pro","Nunito","DejaVu Sans",sans-serif;font-weight:800}
+#stage{position:relative;width:100vw;height:100vh;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
-#chip{position:absolute;top:9.5vh;left:50%;transform:translateX(-50%);background:rgba(40,52,60,.78);color:#fff;
+#chip{position:absolute;top:9.5vh;left:50%;transform:translateX(-50%);background:rgba(40,52,60,.78);color:#fff;font-family:"Be Vietnam Pro";font-weight:700;
   padding:.9vh 4vw;border-radius:99px;font-size:3.9vw;white-space:nowrap;opacity:0}
-#cap{position:absolute;bottom:17vh;width:100%;text-align:center;color:#FFF6DC;font-size:9.2vw;line-height:1.1;
-  -webkit-text-stroke:.9vw #3b2a1a;paint-order:stroke fill;text-shadow:0 .5vw 0 #3b2a1a;opacity:0}
-#meter{position:absolute;left:6vw;top:16vh;width:46vw;opacity:0;color:#fff;font-size:3.3vw;white-space:nowrap}
-#meter .bar{height:2.6vw;border-radius:9vw;background:rgba(40,52,60,.6);overflow:hidden;margin-top:.8vh}
-#meter .fill{height:100%;background:linear-gradient(90deg,#ffcf5c,#ff9d2e);border-radius:9vw}
-#meter span{background:rgba(40,52,60,.78);padding:.5vh 2vw;border-radius:99px}
-.vlabel{position:absolute;top:57vh;transform:translateX(-50%);background:#fff;color:#5a2f6e;border-radius:99px;
-  padding:.8vh 1.6vw;font-size:2.5vw;opacity:0;white-space:nowrap}
-#end{position:absolute;top:18vh;width:100%;text-align:center;color:#fff;font-size:8vw;opacity:0;
-  -webkit-text-stroke:.9vw #3b2a1a;paint-order:stroke fill}
+#cap{position:absolute;bottom:17vh;width:100%;text-align:center;color:#FFF6DC;font-family:"Baloo 2";font-weight:800;font-size:10.5vw;line-height:1.1;
+  -webkit-text-stroke:1vw #3b2a1a;paint-order:stroke fill;text-shadow:0 .6vw 0 #3b2a1a;opacity:0}
+.lid{position:absolute;left:-5%;width:110%;height:0;background:#120c08;z-index:3}
+#lidT{top:0;border-radius:0 0 50% 50%/0 0 30% 30%} #lidB{bottom:0;border-radius:50% 50% 0 0/30% 30% 0 0}
+#end{position:absolute;top:19vh;width:100%;text-align:center;color:#fff;font-family:"Baloo 2";font-weight:800;font-size:8.6vw;line-height:1.15;opacity:0;
+  -webkit-text-stroke:1vw #3b2a1a;paint-order:stroke fill;text-shadow:0 .6vw 0 #3b2a1a}
+#note{position:absolute;bottom:5vh;left:6vw;right:6vw;text-align:center;background:rgba(255,248,235,.92);color:#5a3a1e;font-family:"Be Vietnam Pro";font-weight:700;
+  font-size:3.3vw;line-height:1.35;padding:1.4vh 3vw;border-radius:3vw;opacity:0}
 </style></head>
 <body><div id="stage"><canvas id="c"></canvas>
+<div class="lid" id="lidT"></div><div class="lid" id="lidB"></div>
 <div id="chip"></div><div id="cap"></div>
-<div id="meter"><span>Kháng thể từ mẹ</span><div class="bar"><div class="fill"></div></div></div>
-<div class="vlabel" style="left:14%">Giảm bạch cầu</div><div class="vlabel" style="left:38%;top:62vh">Viêm mũi khí quản</div><div class="vlabel" style="left:62%">Calicivirus</div><div class="vlabel" style="left:86%;top:62vh">Chlamydia</div>
-<div id="end">Bé nhà bạn tiêm<br>đủ mũi chưa?</div>
+<div id="end">Bé nhà cậu đã gặp<br>cô áo trắng chưa?</div>
+<div id="note">Mèo con thường tiêm mũi đầu khoảng 8 tuần tuổi, nhắc lại theo lịch của bác sĩ thú y.</div>
 </div>
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
 <script type="module" src="scene.js"></script>
