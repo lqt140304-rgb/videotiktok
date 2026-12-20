@@ -1,7 +1,7 @@
 #!/bin/bash
-# Ghép khung hình + giọng đọc + hiệu ứng + nhạc nền -> build/final_1080.mp4
+# Ghép khung hình + âm thanh đã trộn sẵn (build/mix.wav: giọng + tiếng động + nhạc, -14 LUFS) -> build/final_1080.mp4
+# Tạo lại âm thanh: python3 music.py && python3 sfx.py && python3 mix.py
 cd "$(dirname "$0")"
-ffmpeg -y -v error -framerate 30 -i frames/f_%05d.png -i build/narration.wav -i build/sfx.wav -i build/music.wav \
- -filter_complex "[1:a]apad,volume=1.6[v];[2:a]volume=0.9[s];[3:a]volume=0.14[m];[v][s][m]amix=inputs=3:duration=longest:normalize=0,alimiter=limit=0.95[a]" \
- -map 0:v -map "[a]" -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium -c:a aac -b:a 160k -shortest build/final_1080.mp4
+ffmpeg -y -v error -framerate 30 -i frames/f_%05d.png -i build/mix.wav \
+ -map 0:v -map 1:a -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium -c:a aac -b:a 192k -shortest build/final_1080.mp4
 echo done
