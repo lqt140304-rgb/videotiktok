@@ -74,54 +74,116 @@ const BURST = (() => { const t = canvasTex(512, 512, (g, w, h) => { g.translate(
 const GLOW = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
 const glowSprite = (r, gg, b, sz) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.material.color.setRGB(r, gg, b); s.userData.base = sz; const ss = s.scale.setScalar.bind(s.scale); s.scale.setScalar = v => ss(v * sz); scene.add(s); return s; };
 
-// ---------- bàn tay người 5 ngón, kiểu 3D mềm (mochi) ----------
-// quy ước: ngón tay hướng +z, lòng bàn tay úp xuống (-y), cẳng tay kéo về -z
-// mọi khối đều là khối tròn trơn (ellipsoid, capsule, lathe) chồng lấn nhau nên không lộ cạnh
+// ---------- bàn tay người 5 ngón: một lớp da liền (SDF + surface nets + skinning) ----------
+// Kỹ thuật lấy từ bàn tay toon của dự án Phòng Lab: dựng trường khoảng cách (lòng bàn tay ellipsoid + ngón hình nón tròn đầu,
+// nối bằng smooth-min), tạo một lưới kín trơn duy nhất, rồi gắn xương cho từng đốt ngón để co ngón.
+const smooth3 = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
+function coneSD(a, b, r1, r2) { const d = b.clone().sub(a), n = d.lengthSq(), q = V(); return p => { const t = Math.min(1, Math.max(0, q.subVectors(p, a).dot(d) / n)); return q.addScaledVector(d, -t).length() - r1 - (r2 - r1) * t; }; }
+function isoMesh(f, min, max, cell) {
+  const [nx, ny, nz] = [0, 1, 2].map(i => Math.ceil((max.getComponent(i) - min.getComponent(i)) / cell) + 2);
+  const F = new Float32Array(nx * ny * nz), at = (x, y, z) => x + nx * (y + ny * z), p = V(), pos = [], nor = [], idx = [], vert = new Int32Array(F.length).fill(-1);
+  const point = (x, y, z) => p.set(min.x + x * cell, min.y + y * cell, min.z + z * cell);
+  for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) F[at(x, y, z)] = f(point(x, y, z)) || 1e-9;
+  const grad = v => { const e = cell * .5, g = (x, y, z) => f(p.set(v.x + x, v.y + y, v.z + z)); return V(g(e, 0, 0) - g(-e, 0, 0), g(0, e, 0) - g(0, -e, 0), g(0, 0, e) - g(0, 0, -e)).normalize(); };
+  for (let z = 0; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
+    const v = V(); let n = 0;
+    for (let axis = 0; axis < 3; axis++) for (let k = 0; k < 4; k++) {
+      const a = [x, y, z], u = (axis + 1) % 3, w = (axis + 2) % 3; a[u] += k & 1; a[w] += k >> 1;
+      const b = a.slice(); b[axis]++;
+      const fa = F[at(...a)], fb = F[at(...b)];
+      if ((fa < 0) !== (fb < 0)) { const t = fa / (fa - fb); a[axis] += t; v.add(point(...a)); n++; }
+    }
+    if (!n) continue;
+    v.divideScalar(n); v.addScaledVector(grad(v), -f(v));
+    const g = grad(v); vert[at(x, y, z)] = pos.length / 3; pos.push(v.x, v.y, v.z); nor.push(g.x, g.y, g.z);
+  }
+  for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) for (let axis = 0; axis < 3; axis++) {
+    const a = [x, y, z], b = a.slice(); b[axis]++;
+    const inA = F[at(...a)] < 0; if (inA === F[at(...b)] < 0) continue;
+    const u = (axis + 1) % 3, w = (axis + 2) % 3;
+    const q = [[1, 1], [0, 1], [0, 0], [1, 0]].map(([i, j]) => { const c = a.slice(); c[u] -= i; c[w] -= j; return vert[at(...c)]; });
+    if (!inA) q.reverse();
+    idx.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setIndex(idx);
+  return geo;
+}
+// toạ độ "lab": ngón theo +Y, lòng bàn tay hướng +Z, gốc ở cổ tay. ts = +1: ngón cái ở phía +X.
+function skinHandLab(mat, s, ts) {
+  const root = new THREE.Group();
+  const digit = (pos, r, l1, l2) => { const a = new THREE.Group(); a.position.set(...pos); root.add(a); const b = new THREE.Group(); b.position.set(0, l1 + r * .5, 0); a.add(b); return { a, b, r, l1, l2 }; };
+  const FX = [1.5, .5, -.5, -1.5], FL = [1, 1.08, 1.02, .84];   // ngón trỏ → ngón út
+  const fingers = FX.map((k, i) => digit([ts * k * .0168 * s, (.083 - (i === 3 ? .005 : 0)) * s, 0], (i === 3 ? .0074 : .0081) * s, .033 * s * FL[i], .028 * s * FL[i]));
+  const thumb = digit([ts * .032 * s, .028 * s, .004 * s], .0102 * s, .034 * s, .027 * s);
+  const spread = FX.map(k => ts * k / 1.5);
+  fingers.forEach((f, i) => f.a.rotation.z = -spread[i] * .16);
+  thumb.a.rotation.set(.15, 0, -ts * .85);
+  root.updateMatrixWorld(true);
+  const digits = [...fingers, thumb];
+  const bones = [root], chains = digits.map(d => {
+    const at = (g, y) => V(0, y, 0).applyMatrix4(g.matrixWorld), base = at(d.a, 0), joint = at(d.b, 0), tip = at(d.b, d.l2), r = d.r * .93;
+    const c1 = coneSD(base, joint, r * 1.06, r * .97), c2 = coneSD(joint, tip, r * .97, r * .92);
+    bones.push(d.a, d.b);
+    return { ...d, base, dir: joint.clone().sub(base).normalize(), dist: p => smin(c1(p), c2(p), .002 * s) };
+  });
+  const thumbD = chains.at(-1);
+  const wrist = coneSD(V(0, -.05 * s, 0), V(0, .03 * s, 0), .023 * s, .019 * s);
+  const rods = chains.map((ch, i) => i < 4 ? coneSD(V(ch.base.x * .4, .022 * s, 0), ch.base, .012 * s, ch.r) : coneSD(V(0, .012 * s, .002 * s), ch.base, .012 * s, ch.r * 1.05));
+  const flatZ = V(), palm = p => {
+    const ax = .033 * s, ay = .04 * s, az = .0145 * s;
+    const x = p.x / ax, y = (p.y - .042 * s) / ay, z = p.z / az, k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / ax, y / ay, z / az);
+    let d = k0 * (k0 - 1) / (k1 || 1);
+    d = smin(d, wrist(flatZ.set(p.x, p.y, p.z * 1.2)), .012 * s);
+    for (const rod of rods) d = smin(d, rod(p), .007 * s);
+    return d;
+  };
+  const field = p => { const d0 = palm(p); let d = d0; for (const ch of chains) d = Math.min(d, smin(d0, ch.dist(p), (ch === thumbD ? .009 : .0055) * s)); return d; };
+  const box = new THREE.Box3(V(-.036 * s, -.055 * s, -.025 * s), V(.036 * s, .09 * s, .025 * s));
+  chains.forEach(ch => [ch.base, ch.base.clone().addScaledVector(ch.dir, ch.l1 + ch.l2 + 2 * ch.r)].forEach(q => box.expandByPoint(q)));
+  box.expandByScalar(.012 * s);
+  const geo = isoMesh(field, box.min, box.max, .0013 * s), pos = geo.attributes.position, p = V(), rel = V(), ids = [], ws = [];
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    let best = 0, dist = 1e9; chains.forEach((ch, k) => { const d = ch.dist(p); if (d < dist) { dist = d; best = k; } });
+    const ch = chains[best], t = rel.subVectors(p, ch.base).dot(ch.dir), th = ch === thumbD;
+    const w = smooth3(-.008 * s, th ? .02 * s : .012 * s, t) * (1 - smooth3(.001 * s, (th ? .012 : .007) * s, dist)), wb = smooth3(-1.1 * ch.r, 1.1 * ch.r, t - ch.l1 - .5 * ch.r);
+    ids.push(0, 1 + best * 2, 2 + best * 2, 0); ws.push(1 - w, w * (1 - wb), w * wb, 0);
+  }
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(ids, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(ws, 4));
+  const skeleton = new THREE.Skeleton(bones, bones.map(b => b.matrixWorld.clone().invert()));
+  const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; m.castShadow = true; root.add(m); m.bind(skeleton, new THREE.Matrix4());
+  root.shape = (curl, th, fan = .07) => {
+    fingers.forEach((f, i) => { f.a.rotation.set(curl[i] * 1.15, 0, -spread[i] * fan); f.b.rotation.x = curl[i] * 1.35; });
+    thumb.a.rotation.set(.15 + th * .55, 0, -ts * (.75 - th * .3)); thumb.b.rotation.set(th * .7, 0, ts * th * .25);
+  };
+  return root;
+}
+// quy ước của cảnh: ngón tay hướng +z, lòng bàn tay úp xuống (-y), cẳng tay kéo về -z
 function makeHand({ glove = false, skinCol = 0xF1C4A0, sleeveCol = 0xFFFFFF, cuffCol = 0xFFFFFF, watch = false, patch = false, curl = .35 }) {
   const hand = new THREE.Group();
-  const skin = glove ? PHY({ color: 0x7CC3F2, roughness: .62, sheen: 1, sheenColor: new THREE.Color(0xDDF3FF), sheenRoughness: .5, clearcoat: .15, clearcoatRoughness: .8 })
-                     : PHY({ color: skinCol, roughness: .7, sheen: 1, sheenColor: new THREE.Color(0xFFD2C0), sheenRoughness: .55 });
-  const nailM = PHY({ color: 0xFBE3DC, roughness: .45, sheen: .5 });
-  const add = (geo, mat, p, parent = hand) => { const m = new THREE.Mesh(geo, mat); if (geo.type === "LatheGeometry") { mat = mat.clone(); mat.side = THREE.DoubleSide; m.material = mat; } if (p) m.position.set(...p); m.castShadow = true; parent.add(m); return m; };
-  const ball = (r, p, sc, parent = hand, mat = skin) => { const m = add(new THREE.SphereGeometry(r, 40, 28), mat, p, parent); if (sc) m.scale.set(...sc); return m; };
-  // lòng bàn tay: 2 ellipsoid lồng nhau cho phồng mềm, mu tay hơi vồng
-  ball(.5, [0, 0, .14], [1, .4, 1.02]);
-  ball(.42, [.05, -.04, -.12], [1, .44, .9]);
-  ball(.24, [.3, -.08, -.04], [1.05, .8, 1.35]);   // ụ cơ ngón cái
-  const segs = []; hand.userData.segs = segs;
-  const capsule = (r, len) => new THREE.CapsuleGeometry(r, len, 12, 24);
-  const seg = (parent, len, r, r2, bend, nail) => { const j = new THREE.Group(); parent.add(j); j.rotation.x = bend; segs.push([j, bend / Math.max(curl, .01)]);
-    const m = add(capsule(r, len), skin, null, j); m.rotation.x = Math.PI / 2; m.position.z = len / 2; m.scale.set(1, .92, 1);
-    if (r2 !== r) { const tipBall = ball(r2, [0, 0, len], [1, .92, 1], j); }   // đầu ngón tròn bầu
-    if (nail) { const n = ball(r * .66, [0, r * .7, len * .78], [1, .22, 1.1], j, nailM); }
-    const tip = new THREE.Group(); tip.position.z = len; j.add(tip); return tip; };
-  const F = [[-.33, .56, .108], [-.11, .7, .118], [.11, .74, .12], [.32, .64, .116]];   // ngón út → ngón trỏ (to, ngắn, mũm mĩm)
-  hand.userData.joints = [];
-  F.forEach(([x, L, r], i) => { const base = new THREE.Group(); base.position.set(x, -.01, .46); base.rotation.y = x * .1; hand.add(base);
-    ball(r * 1.05, [0, 0, 0], [1, .9, 1], base);
-    const a = seg(base, L * .55, r, r, curl * .6 + i * .02, false); seg(a, L * .45, r * .97, r * 1.02, curl * 1.1, !glove);
-    hand.userData.joints.push(base); });
-  const th = new THREE.Group(); th.position.set(.34, -.08, .06); th.rotation.set(.2, -.95, -.5); hand.add(th);
-  ball(.15, [0, 0, 0], [1, .9, 1.2], th);
-  const t1 = seg(th, .34, .135, .135, .15, false); seg(t1, .24, .125, .13, .35, !glove);
-  // cổ tay: lathe loe dần vào bàn tay, không có mép
-  const wp = []; for (let i = 0; i <= 20; i++) { const u = i / 20; wp.push(new THREE.Vector2(.31 + .09 * Math.pow(u, 2.2), -1.15 + u * 1.05)); }
-  const wrist = add(new THREE.LatheGeometry(wp, 40), skin, [0, -.02, 0]); wrist.rotation.x = Math.PI / 2; wrist.scale.set(1, 1, .82);
-  if (glove) add(new THREE.TorusGeometry(.33, .06, 20, 48), skin, [0, -.02, -1.0]).scale.set(1, .85, 1);   // mép găng cuộn tròn
+  const skin = glove ? PHY({ color: 0x7CC3F2, roughness: .6, sheen: 1, sheenColor: new THREE.Color(0xDDF3FF), sheenRoughness: .5, clearcoat: .2, clearcoatRoughness: .7 })
+                     : PHY({ color: skinCol, roughness: .68, sheen: 1, sheenColor: new THREE.Color(0xFFD2C0), sheenRoughness: .55 });
+  const add = (geo, mat, p, parent = hand) => { const m = new THREE.Mesh(geo, mat); if (p) m.position.set(...p); m.castShadow = true; parent.add(m); return m; };
+  const S = 13, lab = skinHandLab(skin, S, 1);
+  const wrap = new THREE.Group(); wrap.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(1, 0, 0), V(0, 0, 1), V(0, -1, 0))); wrap.position.z = -.5;
+  wrap.add(lab); hand.add(wrap);
+  if (glove) add(new THREE.TorusGeometry(.33, .06, 20, 48), skin, [0, 0, -1.02]).scale.set(1, .85, 1);   // mép găng cuộn tròn
   if (watch) {   // đồng hồ ca trực đêm, dây cao su tròn
-    const band = add(new THREE.TorusGeometry(.33, .075, 20, 48), PHY({ color: 0x2a2f38, roughness: .7, sheen: .4 }), [0, -.02, -.8]); band.scale.set(1, .85, 1.6);
-    const face = new THREE.Group(); face.position.set(0, .3, -.8); hand.add(face);
-    ball(.17, [0, 0, 0], [1, .38, 1], face, PHY({ color: 0xC9CED6, metalness: 1, roughness: .3 }));
+    const band = add(new THREE.TorusGeometry(.31, .07, 20, 48), PHY({ color: 0x2a2f38, roughness: .7, sheen: .4 }), [0, 0, -.82]); band.scale.set(1, .85, 1.6);
+    const face = new THREE.Group(); face.position.set(0, .28, -.82); hand.add(face);
+    const bz = add(new THREE.SphereGeometry(.17, 40, 28), PHY({ color: 0xC9CED6, metalness: 1, roughness: .3 }), [0, 0, 0], face); bz.scale.set(1, .38, 1);
     const ft = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#0b1220'; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill(); g.fillStyle = '#7CFFD4'; g.font = '700 34px "Be Vietnam Pro"'; g.textAlign = 'center'; g.fillText('02:17', 64, 76); });
     const disc = add(new THREE.CircleGeometry(.13, 32), new THREE.MeshBasicMaterial({ map: ft }), [0, .066, 0], face); disc.rotation.x = -Math.PI / 2; disc.material.color.setScalar(1.6);
   }
-  // ống tay áo: lathe phồng nhẹ, gấu tay áo cuộn tròn dày
-  const coat = PHY({ color: sleeveCol, roughness: .92, sheen: .8, sheenColor: new THREE.Color(0xffffff), sheenRoughness: .7 });
+  const coat = PHY({ color: sleeveCol, roughness: .92, sheen: .8, sheenColor: new THREE.Color(0xffffff), sheenRoughness: .7, side: THREE.DoubleSide });
   const sp = []; for (let i = 0; i <= 24; i++) { const u = i / 24; sp.push(new THREE.Vector2(.5 + .07 * Math.sin(u * Math.PI) + .04 * (1 - u), -5.2 + u * 4.15)); }
   const sl = add(new THREE.LatheGeometry(sp, 40), coat); sl.rotation.x = Math.PI / 2;
   add(new THREE.TorusGeometry(.5, .13, 24, 48), PHY({ color: cuffCol, roughness: .9, sheen: .7, sheenColor: new THREE.Color(0xffffff) }), [0, 0, -1.02]);   // gấu tay áo
   if (patch) { const pm = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62), new THREE.MeshStandardMaterial({ map: LOGO, roughness: .7 })); pm.position.set(-.5, .32, -1.9); pm.rotation.set(-Math.PI / 2 + .25, 0, 0); pm.rotation.order = 'YXZ'; pm.rotation.y = -.9; hand.add(pm); }
-  hand.userData.curl = c => segs.forEach(([j, f]) => j.rotation.x = f * c);
+  hand.userData.curl = c => { const k = Math.max(0, c); lab.shape([k, k * 1.05, k * 1.1, k * 1.15].map(v => Math.min(1.2, v)), Math.min(.9, .2 + k * .55), .07 * (1 - Math.min(1, k))); };
+  hand.userData.curl(curl);
   shine(hand, .35); scene.add(hand); return hand;
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
