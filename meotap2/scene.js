@@ -25,7 +25,10 @@ const W_CHOANG = word('CHOANG!', '#FFFFFF', '#2b4a6a', 1, 900), W_LEN = word('L�
 const W_RU = word('rừ rừ~', '#FFE3C2', '#6b3a12', 1, 700), W_AM = word('ẤM ~', '#FFB070', '#6b3a12', 1, 520);
 const hearts = Array.from({ length: 6 }, () => word('♥', '#FF6F91', '#B2304F', .7, 220, 220, 170));
 const qs = [0, 1].map(() => word('?', '#fff', '#3b2a1a', 1, 220, 220, 180));
-const ex = word('!', '#FF5A5A', '#3b1a1a', 1, 220, 220, 190);
+const ex = word('!', '#FF5A5A', '#3b1a1a', 1, 220, 220, 190), ex2 = word('!', '#FF5A5A', '#3b1a1a', 1, 220, 220, 190);
+const sparks = [0, 1, 2].map(() => word('✦', '#FFF3A8', '#C99A2E', .6, 220, 220, 160));
+const sweat = (() => { const t = canvasTex(160, 220, (g) => { g.beginPath(); g.moveTo(80, 18); g.bezierCurveTo(130, 95, 140, 125, 140, 150); g.arc(80, 150, 60, 0, Math.PI); g.bezierCurveTo(20, 125, 30, 95, 80, 18); g.closePath(); g.lineWidth = 14; g.strokeStyle = '#2f5d86'; g.stroke(); const gr = g.createLinearGradient(0, 20, 0, 210); gr.addColorStop(0, '#E8F7FF'); gr.addColorStop(1, '#79C6F2'); g.fillStyle = gr; g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(62, 140, 12, 22, -.3, 0, 7); g.fill(); });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); sp.renderOrder = 20; sp.userData.sc = .16 / 220 * 160; sp.userData.h = .16 * 1; scene.add(sp); return sp; })();
 const GLOW = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
 const glowSprite = (r, g, b, sz) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.material.color.setRGB(r, g, b); s.scale.setScalar(sz); scene.add(s); return s; };
 
@@ -52,7 +55,7 @@ const deskLampLight = new THREE.SpotLight(0xFFD08A, 0, 8, .8, .6, 1.4); scene.ad
 const keys = home.laptop.userData.keys, keyPos = home.laptop.userData.keyPos, _m = new THREE.Matrix4();
 const pressKeys = (set) => { keyPos.forEach(([x, z], i) => { _m.makeTranslation(x, .05 + .012 - (set.has(i) ? .012 : 0), z); keys.setMatrixAt(i, _m); }); keys.instanceMatrix.needsUpdate = true; };
 
-const optional = [K.root, sen.group, phone, bag, mug2, ...shards, ...drops, puddle, dot, heat, W_SEN, ARROW, W_CHOANG, W_LEN, W_XUONG, W_CHUI, W_RU, W_AM, ...hearts, ...qs, ex];
+const optional = [K.root, sen.group, phone, bag, mug2, ...shards, ...drops, puddle, dot, heat, W_SEN, ARROW, W_CHOANG, W_LEN, W_XUONG, W_CHUI, W_RU, W_AM, ...hearts, ...qs, ex, ex2, ...sparks, sweat];
 
 // ---------- Sen: các tư thế ----------
 const v3 = a => V(...a);
@@ -77,6 +80,7 @@ function senSit(x, y, z, h, o = {}) {   // ngồi: y = mặt nệm; o.hands có 
 
 // ---------- helpers ----------
 const kpos = () => K.root.position;
+function showSparks(t, c, k) { sparks.forEach((sp, i) => { const a = i * 2.1 + t * 1.3, tw = .5 + .5 * Math.sin(t * 7 + i * 2); setW(sp, c[0] + Math.cos(a) * .32, c[1] + Math.sin(a * 1.3) * .12 + .05, c[2] + Math.sin(a) * .1, k * (.16 + .1 * tw), t * 2 + i); }); }
 const hop = (lt, t0, h, d) => (lt < t0 || lt > t0 + d) ? 0 : h * Math.sin(Math.PI * (lt - t0) / d);
 const pulse = (lt, a, b, e = .3) => sstep(a, a + e, lt) * (1 - sstep(b - e, b, lt));
 function showHearts(t, c, n = 4, s = 1) { for (let i = 0; i < n; i++) { const hh = hearts[i], u = (t * .4 + hash(i)) % 1; setW(hh, c[0] + Math.sin(i * 2 + t) * .4 * s + (hash(i + 4) - .5) * s, c[1] + u * 1.3 * s, c[2], s * (.5 + .4 * Math.sin(u * 3.1)) * (1 - u) * 1.3); } }
@@ -95,7 +99,7 @@ const proj = (p) => { const v = p.clone().project(camera); return [(v.x * .5 + .
 shot('hook', (lt, p, t) => {
   K.root.visible = sen.group.visible = true; MOOD = 'day';
   const senT = cl(/^sen$/, 0, 4.4), hai = cl(/^hai$/, 1, 2.4);
-  K.animate(t, { x: 0, y: RUG, z: .9, sit: 1, eye: lerp(.5, .42, sstep(1.3, 2, lt)), look: [Math.sin(lt * .8) * .08, -.1, .12], wag: 1.5, tailAmp: .3, mouth: lt > hai && lt < hai + .25, puff: .1 });
+  K.animate(t, { x: 0, y: RUG, z: .9, sit: 1, eye: lerp(.5, .42, sstep(1.3, 2, lt)), look: [Math.sin(lt * .8) * .08, -.1, .12], wag: 1.5, tailAmp: .3, mouth: lt > hai && lt < hai + .25, puff: .1, earA: .3, tilt: .08, tailUp: .9, tailCurl: .5 });
   // Sen lau nhà phía sau: cây lau đẩy qua lại
   const sw = Math.sin(lt * 2.4), mx = 1.7 + sw * .7, mz = -1.0 + Math.cos(lt * 2.4) * .12;
   home.mop.visible = true; const top = V(2.55, 4.5, -2.0), base = V(mx, .02, mz); const dir = top.clone().sub(base); home.mop.position.copy(base); home.mop.quaternion.setFromUnitVectors(V(0, 1, 0), dir.clone().normalize()); home.mop.scale.set(1, dir.length() / 5.9, 1);
@@ -129,7 +133,8 @@ shot('cup', (lt, p, t) => {
   }
   // mèo đứng trên bàn, chân đẩy cốc
   const pawK = lt > coc && lt < tFall + .2 ? 1 : 0, innocent = sstep(khong - .3, khong, lt);
-  K.animate(t, { x: CUP0.x - .05, y: TOP, z: -4.25, h: lerp(.12, -.15, innocent), sit: 1 - pawK * .15, paw: pawK * (.55 + .25 * push), look: [lerp(.15, -.05, innocent), lerp(.32 * pawK, -.15, innocent), 0], eye: lerp(lerp(.6, .85, pawK), 1.25, innocent), wag: 2, tailAmp: .3, tailUp: .8, ear: innocent * -.2 });
+  K.animate(t, { x: CUP0.x - .05, y: TOP, z: -4.25, h: lerp(.12, -.15, innocent), sit: 1 - pawK * .15, paw: pawK * (.55 + .25 * push), look: [lerp(.15, -.05, innocent), lerp(.32 * pawK, -.15, innocent), 0], eye: lerp(lerp(.6, .85, pawK), 1.25, innocent), wag: 2, tailAmp: .3, tailUp: .8, ear: innocent * -.2, shine: innocent, pupil: innocent * .7, blush: innocent * .5, tilt: innocent * .15 });
+  if (innocent > .05) showSparks(t, [kpos().x, kpos().y + .62, kpos().z + .15], innocent);
   if (lt < tFall) camLerp([[-1.0, 3.3, -1.2], [-2.5, 3.55, -4.2]], [[-1.25, 3.25, -1.6], [-2.45, 3.45, -3.9]], ease(lt / tFall), 38);
   else if (lt < tHit + .1) { const u = clamp((lt - tFall) / (tHit + .1 - tFall)); cam([-1.0, .5, -.6], [mug.position.x, Math.max(.4, mug.position.y * .8), mug.position.z], 46); }
   else if (lt < khong - .25) cam([-1.3, .45, -1.0], [-2.4, .3, -3.25], 44, Math.exp(-(lt - tHit) * 6) * .04);
@@ -143,8 +148,9 @@ shot('laptop', (lt, p, t) => {
   const off = lt > het + .05, walkIn = sstep(nen - .5, ngoi + .2, lt), lie = sstep(ngoi + .1, het - .05, lt);
   // mèo bước từ trái vào, đứng lên bàn phím rồi nằm ụp
   const cx = lerp(-5.9, -4.3, walkIn), cz = lerp(-4.2, -4.55, walkIn);
-  K.animate(t, { x: cx, y: TOP + .07 * walkIn, z: cz, h: lerp(Math.PI / 2, Math.PI / 2 + .35, lie), w: walkIn > 0 && walkIn < 1 ? 1 : 0, ph: walkIn * 9, lie, eye: lerp(1, .5, lie), look: [lerp(0, -.6, lie), .1, 0], wag: 2, tailAmp: .4, tailUp: .6 });
+  K.animate(t, { x: cx, y: TOP + .07 * walkIn, z: cz, h: lerp(Math.PI / 2, Math.PI / 2 + .35, lie), w: walkIn > 0 && walkIn < 1 ? 1 : 0, ph: walkIn * 9, lie, eye: lerp(1, .5, lie), look: [lerp(0, -.6, lie), .1, 0], wag: 2, tailAmp: .4, tailUp: .6, tilt: (1 - lie) * .25 * walkIn, ear: -.2 * (1 - lie) });
   K.root.visible = lt > nen - .6;
+  setW(qs[1], kpos().x + .2, kpos().y + .75 + Math.sin(t * 4) * .02, kpos().z - .5, pulse(lt, nen - .3, ngoi + .1, .12) * .3, -.15);
   // phím bị dẫm + chữ k chạy
   const typing = lt < nen - .2, nk = Math.floor(Math.max(0, lt - (nen - .1)) * 18 * (lt < het ? 1 : 0)) + (lt >= het ? Math.floor((het - nen + .1) * 18) : 0);
   const set = new Set(); if (typing) { for (let i = 0; i < 4; i++) set.add(Math.floor(hash(Math.floor(lt * 9) + i * 7) * 50)); } else if (walkIn > .5) for (let i = 0; i < 9; i++) set.add(20 + i * 3 + Math.floor(hash(i) * 3));
@@ -170,7 +176,7 @@ shot('chair', (lt, p, t) => {
   else senStand(lerp(-4.0, -1.0, wk), lerp(-1.6, -.4, wk), 1.4, { walk: 1, ph: (lt - .7) * 6.5 });
   const sy = 2.06, jump = sstep(am - .5, am + .1, lt), curl = sstep(cua - .3, cua + .3, lt);
   const jx = lerp(-3.2, -4.3, jump), jz = lerp(-.4, -2.0, jump), jy = lerp(0, sy, jump) + Math.sin(Math.PI * jump) * .9;
-  K.animate(t, { x: jx, y: jy, z: jz, h: lerp(-2.6, -.2 + curl * .5, jump), sit: 1 - curl, lie: curl, eye: lerp(1, .45, curl), look: [0, .1, .15 * curl], wag: 1.5, tailAmp: .3, w: jump > .05 && jump < .95 ? 1 : 0, ph: lt * 10, scale: 1 });
+  K.animate(t, { x: jx, y: jy, z: jz, h: lerp(-2.6, -.2 + curl * .5, jump), sit: 1 - curl, lie: curl, eye: lerp(1, .45, curl), look: [0, .1, .15 * curl], wag: 1.5, tailAmp: .3, earA: .3 * curl, tilt: .1 * curl, blush: .3 * curl, tailCurl: .5, w: jump > .05 && jump < .95 ? 1 : 0, ph: lt * 10, scale: 1 });
   heat.visible = true; heat.position.set(-4.3 + Math.sin(.25) * .05, sy + .19, -2.05); heat.material.opacity = (1 - sstep(am + .2, cua + 1.2, lt)) * .9 * sstep(.5, .9, lt);
   setW(W_AM, -4.6, 3.25 + Math.sin(t * 2) * .05, -1.5, pulse(lt, am, cua + .2, .2) * .45, .06);
   camLerp([[-2.3, 2.5, 3.9], [-4.2, 2.6, -2.0]], [[-2.9, 2.6, 2.9], [-4.3, 2.5, -2.0]], ease(p), 40);
@@ -183,10 +189,11 @@ shot('dot', (lt, p, t) => {
   const dx = 1.6 + Math.sin(t * 3.3) * .12 + Math.sin(t * 9) * .04, dz = 2.6 + Math.cos(t * 2.5) * .1;
   if (lt > cai - .3) placeDot(dx, RUG + .002, dz);
   const ready = sstep(cai, cai + .4, lt), wig = Math.sin(t * 16) * .12 * ready;
-  K.animate(t, { x: 0, y: RUG, z: .8, h: lerp(0, .6, ready), sit: 1 - ready, crouch: ready * .9, ear: -ready * .4, eye: lerp(.9, 1.25, ready), look: [ready * .2, ready * .25, 0], wag: 7, tailAmp: .5 + ready * .3, tailUp: .3, roll: wig * .4, puff: ready * .2 });
+  K.animate(t, { x: 0, y: RUG, z: .8, h: lerp(0, .6, ready), sit: 1 - ready, crouch: ready * .9, ear: -ready * .4, eye: lerp(.9, 1.25, ready), look: [ready * .2, ready * .25, 0], wag: 7 + ready * 5, tailAmp: .5 + ready * .3, tailUp: .3, roll: wig * .4, puff: ready * .2, pupil: ready, earY: ready, wiggle: ready });
+  setW(ex2, kpos().x + .15, kpos().y + .95 + Math.sin(t * 5) * .02, kpos().z, pulse(lt, cai + .55, cai + 1.4, .1) * .3 * (1 + .2 * Math.exp(-(lt - cai) * 6)), .1);
   if (lt < cai - .2) camLerp([[0, 1.0, 3.6], [0, .85, .8]], [[-.2, .9, 3.0], [0, .85, .8]], ease(lt / cai), 36);
   else if (lt < cai + .55) cam([dx + .5, .55, dz + 1.3], [dx, .05, dz], 34);
-  else cam([-1.7, .55, -.9], [.6, .35, 1.6], 40);
+  else cam([1.0, .62, 3.2], [.05, .5, .8], 34);
 });
 // 6. Tớ đuổi nó khắp nhà. Lên tường. Xuống sàn. Chui gầm ghế. Không bao giờ bắt được!
 shot('chase', (lt, p, t) => {
@@ -196,31 +203,32 @@ shot('chase', (lt, p, t) => {
   if (lt < len_ - .1) {   // vồ trên sàn
     const u = clamp(lt / (len_ - .1)), j = hop(lt, .15, 1.0, .55);
     placeDot(lerp(2.4, 3.6, u) + Math.sin(t * 11) * .05, RUG + .002, 1.8);
-    K.animate(t, { x: lerp(.4, 2.6, sstep(.1, .7, lt)), y: RUG + j, z: 1.8, h: Math.PI / 2, w: 1, ph: lt * 12, crouch: j > .1 ? 0 : .4, ear: -.3, eye: 1.2, wag: 8, tailAmp: .7, puff: .2 });
+    K.animate(t, { x: lerp(.4, 2.6, sstep(.1, .7, lt)), y: RUG + j, z: 1.8, h: Math.PI / 2, w: 1, ph: lt * 12, crouch: j > .1 ? 0 : .4, ear: -.3, eye: 1.2, wag: 8, tailAmp: .7, puff: .2 , pupil: 1 });
     cam([kpos().x - .3, 1.0, 5.6], [kpos().x + .3, .5, 1.8], 40, .01);
     setW(W_LEN, 0, 0, 0, 0);
   } else if (lt < xuong - .1) {   // trèo tường (tường trái)
     const u = clamp((lt - len_) / (xuong - len_)), y = lerp(.4, 2.6, ease(u));
     placeDot(-7.99, y + 1.0 + Math.sin(t * 9) * .08, 3.0 + Math.sin(t * 5) * .1, [1, 0, 0]);
-    K.animate(t, { x: -7.55, y, z: 3.0, h: -Math.PI / 2, pitch: -1.25, w: 1, ph: lt * 14, eye: 1.25, ear: -.3, wag: 8, tailAmp: .8, puff: .3, look: [0, -.3, 0] });
+    K.animate(t, { x: -7.55, y, z: 3.0, h: -Math.PI / 2, pitch: -1.25, w: 1, ph: lt * 14, eye: 1.25, ear: -.3, wag: 8, tailAmp: .8, puff: .3, look: [0, -.3, 0] , pupil: 1 });
     cam([-3.9, 1.5, 5.4], [-7.6, kpos().y + .6, 3.0], 42, .008);
     setW(W_LEN, -6.6, 3.9, 3.0, pulse(lt - len_, 0, .9, .1) * .5, .1);
   } else if (lt < chui - .1) {   // trượt chân trên sàn gỗ
     const u = clamp((lt - xuong) / (chui - xuong));
     placeDot(lerp(-4.4, -2.6, u), .004, 4.6, [0, 1, 0]);
-    K.animate(t, { x: lerp(-6.6, -3.6, Math.sqrt(u)), y: 0, z: 4.6, h: Math.PI / 2 + Math.sin(lt * 20) * .25, roll: Math.sin(lt * 17) * .2, w: 1.6, ph: lt * 30, eye: 1.25, ear: .5, wag: 10, tailAmp: .9, mouth: true });
+    K.animate(t, { x: lerp(-6.6, -3.6, Math.sqrt(u)), y: 0, z: 4.6, h: Math.PI / 2 + Math.sin(lt * 20) * .25, roll: Math.sin(lt * 17) * .2, w: 1.6, ph: lt * 30, eye: 1.25, ear: .5, wag: 10, tailAmp: .9, mouth: true , pupil: 1 });
     cam([kpos().x + .4, .7, 7.6], [kpos().x + .2, .45, 4.6], 38, .012);
     setW(W_XUONG, -4.6, 1.8, 4.8, pulse(lt - xuong, 0, .8, .1) * .45, -.1);
   } else if (lt < khong - .15) {   // chui gầm ghế
     const u = clamp((lt - chui) / (khong - chui));
     placeDot(-1.5 + Math.sin(t * 8) * .1, .004, -1.0, [0, 1, 0]);
-    K.animate(t, { x: lerp(1.2, -1.2, ease(u)), y: 0, z: lerp(.6, -.85, ease(u)), h: -2.2, crouch: .8, w: 1, ph: lt * 14, eye: 1.2, ear: -.6, wag: 9, tailAmp: .8 });
+    K.animate(t, { x: lerp(1.2, -1.2, ease(u)), y: 0, z: lerp(.6, -.85, ease(u)), h: -2.2, crouch: .8, w: 1, ph: lt * 14, eye: 1.2, ear: -.6, wag: 9, tailAmp: .8 , pupil: 1 });
     cam([kpos().x + 2.6, .7, kpos().z + 2.8], [kpos().x - .3, .4, kpos().z - .2], 40, .01);
     setW(W_CHUI, .0, 1.7, .4, pulse(lt - chui, 0, .8, .1) * .45, .08);
   } else {   // nằm thở hồng hộc
     const u = lt - khong, br = Math.sin(t * 14) * .5 + .5;
     dot.visible = false;
-    K.animate(t, { x: 0, y: RUG, z: 1.0, h: .3, lie: 1, roll: .6, eye: .55, tongue: .8 + br * .3, bob: br * .02, ear: .3, wag: 1, tailAmp: .2, look: [0, .1, .4] });
+    K.animate(t, { x: 0, y: RUG, z: 1.0, h: .3, lie: 1, roll: .6, eye: .55, tongue: .8 + br * .3, bob: br * .02, ear: .8, wag: 1, tailAmp: .2, look: [0, .1, .4], breathe: 1, earA: .2 });
+    setW(sweat, kpos().x + .38, kpos().y + .62 - ((u * .6) % .25), kpos().z + .2, sstep(.15, .4, u) * 1.6, .3);
     camLerp([[1.2, .9, 4.1], [0, .35, 1.0]], [[.9, .8, 3.5], [0, .35, 1.0]], clamp(u / 1.5), 36);
   }
 });
@@ -268,7 +276,7 @@ shot('deep', (lt, p, t) => {
   bag.position.set(4.6, 1.88, -2.7); bag.rotation.set(0, .5, 1.45);
   phoneOnLap(t, 1); phone.userData.draw(t, 0);
   const nhung = cl(/^nhưng$/, 0, 2.2), con = cl(/^còn$/, 0, 6.2);
-  K.animate(t, { x: 2.6, y: RUG, z: .6, h: Math.PI + .25, sit: 1, look: [0, -.55 + Math.sin(t * .5) * .03, 0], eye: .95, ear: .1, wag: .8, tailAmp: .15, tailUp: .2 });
+  K.animate(t, { x: 2.6, y: RUG, z: .6, h: Math.PI + .25, sit: 1, look: [0, -.55 + Math.sin(t * .5) * .03, .1], tilt: .3 + .05 * Math.sin(t * .7), eye: .95, shine: .4, ear: .1, earY: .2, wag: .8, tailAmp: .15, tailUp: .2 });
   if (lt < nhung - .1) camLerp([[4.8, .95, 3.4], [2.5, 1.5, -1.2]], [[4.5, .95, 3.0], [2.5, 1.5, -1.2]], ease(lt / nhung), 42);
   else if (lt < con - .1) camLerp([[2.6, 1.05, 3.4], [2.4, 1.6, -1.8]], [[2.65, .95, 2.6], [2.45, 1.45, -1.8]], ease((lt - nhung) / (con - nhung)), 40);
   else camLerp([[1.0, 1.05, -1.1], [2.6, .8, .6]], [[1.25, 1.0, -.85], [2.6, .8, .6]], ease(clamp((lt - con) / 3)), 36);
@@ -282,7 +290,7 @@ shot('lap', (lt, p, t) => {
   phoneOnLap(t, 1 - stroke * .6, stroke); phone.userData.draw(t, 0);
   const j = sstep(treo - .2, treo + .7, lt), curl = sstep(treo + .7, ngoi + .3, lt);
   const lx = lerp(2.6, 2.1, j), lz = lerp(.6, -1.95, j), ly = lerp(RUG, 2.5, j) + Math.sin(Math.PI * j) * 1.1;
-  K.animate(t, { x: lx, y: ly, z: lz, h: lerp(Math.PI, Math.PI * 2 + .5, curl), lie: curl, sit: 1 - curl, eye: lerp(1, .12, sstep(ru - .5, ru, lt)) * lerp(1, .6, curl), look: [0, lerp(-.4, .2, curl), .2 * curl], wag: .8, tailAmp: .2, w: j > .05 && j < .95 ? 1 : 0, ph: lt * 9, bob: lt > ru ? Math.sin(t * 9) * .006 : 0 });
+  K.animate(t, { x: lx, y: ly, z: lz, h: lerp(Math.PI, Math.PI * 2 + .5, curl), lie: curl, sit: 1 - curl, eye: lerp(1, .12, sstep(ru - .5, ru, lt)) * lerp(1, .6, curl), look: [0, lerp(-.4, .2, curl), .2 * curl], wag: .8, tailAmp: .2, w: j > .05 && j < .95 ? 1 : 0, ph: lt * 9, bob: lt > ru ? Math.sin(t * 9) * .006 : 0, squint: lt > ru - .3 ? 1 : 0, blush: .3 + .7 * sstep(ngoi, ru, lt), tailCurl: curl * .6 });
   if (lt > ru - .2) { showHearts(t, [2.2, 3.2, -1.8], 4, .5); setW(W_RU, 2.95, 3.6 + Math.sin(t * 3) * .04, -1.6, sstep(ru, ru + .3, lt) * .32, -.06); }
   if (lt < ngoi - .1) camLerp([[4.6, 2.3, 2.2], [2.4, 2.3, -1.8]], [[4.3, 2.8, 1.7], [2.3, 2.75, -1.9]], ease(lt / ngoi), 40);
   else camLerp([[4.3, 3.45, 1.4], [2.2, 3.0, -1.95]], [[4.0, 3.4, 1.0], [2.2, 3.0, -1.95]], ease(clamp((lt - ngoi) / 3)), 38);
@@ -295,7 +303,7 @@ shot('end', (lt, p, t) => {
   phoneOnLap(t, .4, 1, true); phone.userData.draw(t, 0); mug.visible = false;
   const thay = cl(/^thấy$/, 0, 1.4), mai = cl(/^mai$/, 0, 3.6);
   const wink = pulse(lt, thay + .3, thay + .95, .12);
-  K.animate(t, { x: 2.1, y: 2.5, z: -1.95, h: .35, sit: 1, look: [-.1, -.05, .15], eye: 1, eyeL: 1 - wink * .95, mouth: lt > thay - .2 && lt < mai + .9 && ((lt * 5) % 1) < .5, wag: 2.5, tailAmp: .4, tailUp: .6 });
+  K.animate(t, { x: 2.1, y: 2.5, z: -1.95, h: .35, sit: 1, look: [-.1, -.05, .15], eye: lerp(1, .6, sstep(.0, .5, lt)) * (lt > thay ? 1.6 : 1), winkL: wink > .3 ? 1 : 0, earA: .3, blush: .5, tailCurl: .6, mouth: lt > thay - .2 && lt < mai + .9 && ((lt * 5) % 1) < .5, wag: 2.5, tailAmp: .4, tailUp: .6 });
   mug2.position.set(-2.4, TOP, -3.6); mug2.rotation.y = Math.PI - .7;
   if (lt < mai - .1) camLerp([[3.2, 3.45, 1.5], [2.1, 3.15, -1.95]], [[3.0, 3.4, 1.0], [2.1, 3.15, -1.95]], ease(clamp(lt / mai)), 32);
   else camLerp([[3.0, 3.4, 1.0], [2.1, 3.15, -1.95]], [[-.2, 3.6, -1.2], [-2.4, 3.25, -3.6]], ease(clamp((lt - mai + .1) / .8)), [30, 26]);
@@ -304,7 +312,7 @@ shot('end', (lt, p, t) => {
 // 11. Mèo nhà cậu đang quản lý cậu kiểu gì? Kể tớ nghe với!
 shot('outro', (lt, p, t) => {
   K.root.visible = true; MOOD = 'day';
-  K.animate(t, { x: 0, y: RUG, z: .9, sit: 1, look: [Math.sin(t * 1.3) * .08, -.08, .2 * Math.sin(t * 1.1)], paw: pulse(lt, .2, 3.6, .3), wave: 1, mouth: lt < 3.3 && ((lt * 4.5) % 1) < .55, wag: 4, tailAmp: .6, tailUp: .7, eye: 1.05 });
+  K.animate(t, { x: 0, y: RUG, z: .9, sit: 1, look: [Math.sin(t * 1.3) * .08, -.08, .2 * Math.sin(t * 1.1)], paw: pulse(lt, .2, 3.6, .3), wave: 1, mouth: lt < 3.3 && ((lt * 4.5) % 1) < .55, wag: 4, tailAmp: .6, tailUp: .7, eye: 1.05, blush: .4, shine: .3, tailCurl: .5 });
   cam([0, 1.25, 5.0], [0, 1.05, .9], 36);
   $('end').style.opacity = sstep(.08, .2, p);
 });

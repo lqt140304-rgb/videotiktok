@@ -118,9 +118,11 @@ export function makeCat(name, P) {
   const eyes = [], eyeOpen = name === 'kitten' ? 1 : .42;
   for (const s of [-1, 1]) {
     const eye = new THREE.Group(); eye.position.set(...L(s * F.eyeX, F.eyeY, F.eyeZ)); eye.rotation.y = s * .38;
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), darkMat); ball.scale.set(name === 'kitten' ? .095 : .1, name === 'kitten' ? .125 : .1, .05); eye.add(ball);
-    const h1 = new THREE.Mesh(new THREE.SphereGeometry(name === 'kitten' ? .034 : .02, 12, 10), hlMat); h1.position.set(.025 * -s * -1 * .8, name === 'kitten' ? .045 : .015, .045); eye.add(h1);
-    if (name === 'kitten') { const h2 = new THREE.Mesh(new THREE.SphereGeometry(.016, 10, 8), hlMat); h2.position.set(-.03, -.04, .045); eye.add(h2); }
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), darkMat); ball.scale.set(name === 'kitten' ? .108 : .1, name === 'kitten' ? .14 : .1, .05); eye.add(ball); eye.userData.ball = ball;
+    const h1 = new THREE.Mesh(new THREE.SphereGeometry(name === 'kitten' ? .04 : .02, 12, 10), hlMat); h1.position.set(.025 * -s * -1 * .8, name === 'kitten' ? .05 : .015, .045); eye.add(h1); eye.userData.h1 = h1;
+    const h3 = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), hlMat); h3.position.set(.045 * s, .0, .045); h3.visible = false; eye.add(h3); eye.userData.h3 = h3;
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(.08, .02, 8, 20, Math.PI), darkMat); arc.position.set(0, -.05, .035); arc.visible = false; eye.add(arc); eye.userData.arc = arc;
+    if (name === 'kitten') { const h2 = new THREE.Mesh(new THREE.SphereGeometry(.02, 10, 8), hlMat); h2.position.set(-.032, -.045, .045); eye.add(h2); eye.userData.h2 = h2; }
     else for (let k = 0; k < 3; k++) { const ls = new THREE.Mesh(new THREE.CylinderGeometry(.006, .003, .13, 5), darkMat); ls.position.set(s * (.1 + k * .02), .03 + k * .02, 0); ls.rotation.z = s * (-1.0 - k * .35) + Math.PI * 0; eye.add(ls); }
     head.add(eye); eyes.push(eye);
     const nW = name === 'kitten' ? 2 : 3;
@@ -130,6 +132,8 @@ export function makeCat(name, P) {
       head.add(new THREE.Mesh(g, whiskerMat));
     }
   }
+  const cheekMat = new THREE.MeshBasicMaterial({ color: 0xFF7F9A, transparent: true, opacity: .2, depthWrite: false }), cheeks = [];
+  for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CircleGeometry(.085, 20), cheekMat); c.scale.set(1.3, .8, 1); c.position.set(...L(s * (F.eyeX + .1), F.eyeY - .17, F.eyeZ - .02)); c.rotation.y = s * .55; head.add(c); cheeks.push(c); }
   const nose = new THREE.Mesh(new THREE.SphereGeometry(.05, 14, 10), soft(name === 'kitten' ? 0xF08AA0 : 0xD96A82, .3)); nose.scale.set(1.2, .8, .8); nose.position.set(...L(0, F.noseY, F.noseZ)); head.add(nose);
   for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.TorusGeometry(.05, .009, 8, 16, Math.PI), soft(0x6b3b2a, .6)); m.position.set(...L(s * .05, F.noseY - .07, F.noseZ - .015)); m.rotation.z = Math.PI; head.add(m); }
   const mouthO = new THREE.Mesh(new THREE.SphereGeometry(.07, 14, 10), soft(0x7a2e3a, .5)); mouthO.scale.set(1, 1.1, .5); mouthO.position.set(...L(0, F.noseY - .14, F.noseZ - .03)); head.add(mouthO);
@@ -150,23 +154,32 @@ export function makeCat(name, P) {
       const sl = sit * (1 - lie), lk = o.look || [0, 0, 0], bob = o.bob || 0, sway = Math.sin(ph) * w, stride = Math.abs(Math.sin(ph)) * w;
       root.position.set(o.x || 0, (o.y || 0) + bob, o.z || 0); root.rotation.order = 'YXZ'; root.rotation.set(o.pitch || 0, o.h || 0, o.roll || 0); root.scale.setScalar(base * (o.scale ?? 1));
       // thân tròn: co dãn mềm như bánh mochi
-      const sy = clamp(1 - .1 * sl - .3 * lie - .12 * crouch + .03 * Math.sin(t * 2.6) * (1 - w) - stride * .04 + Math.max(0, bob) * .22 * 0, .55, 1.2), sxz = 1 / Math.sqrt(sy) * (1 + puff * .08);
+      const sy = clamp(1 - .1 * sl - .3 * lie - .12 * crouch + .03 * Math.sin(t * 2.6) * (1 - w) - stride * .04 + (o.breathe || 0) * .07 * Math.sin(t * 8), .55, 1.2), sxz = 1 / Math.sqrt(sy) * (1 + puff * .08);
       b.body.position.set(bodyC[0], bodyC[1] - bodyRy * (1 - sy) + stride * .06, bodyC[2] - .1 * sl);
-      b.body.scale.set(sxz, sy, sxz * (1 + .08 * lie)); b.body.rotation.set(crouch * .2 - .05 * sl, 0, sway * .08);
+      b.body.scale.set(sxz, sy, sxz * (1 + .08 * lie)); b.body.rotation.set(crouch * .2 - .05 * sl, (o.wiggle || 0) * .22 * Math.sin(t * 15), sway * .08);
       head.scale.set(1 / sxz, 1 / sy, 1 / sxz);
-      head.rotation.set(lk[1] * .85 + lie * .3 + crouch * .1 + Math.sin(ph * 2) * .05 * w, lk[0] * .95 + Math.sin(t * .6) * .05, lk[2] * .9 + Math.sin(t * .9) * .03 - sway * .12);
+      head.rotation.set(lk[1] * .85 + lie * .3 + crouch * .1 + Math.sin(ph * 2) * .05 * w, lk[0] * .95 + Math.sin(t * .6) * .05, lk[2] * .9 + (o.tilt || 0) + Math.sin(t * .9) * .03 - sway * .12);
       for (const [k, s] of [['L', -1], ['R', 1]]) {
         const tw = hash(Math.floor(t * 1.7) + (s + 1) * 9) > .86 ? Math.sin(t * 40) * .1 : 0, ea = o.ear || 0;
-        b['ear' + k].rotation.set(-ea * .8 + Math.sin(ph * 2) * .05 * w, 0, -s * (ea * .6 + tw + Math.sin(ph * 2 + 1) * .05 * w));
+        const ea2 = ea + (k === 'L' ? (o.earA || 0) : -(o.earA || 0) * .3), swv = (o.earY || 0) * Math.sin(t * 2.2 + s);
+        b['ear' + k].rotation.set(-ea2 * .8 + Math.sin(ph * 2) * .05 * w, s * swv * .6, -s * (ea2 * .6 + tw + Math.sin(ph * 2 + 1) * .05 * w));
         const ph1 = k === 'L' ? 0 : Math.PI, sf = Math.sin(ph + ph1) * w, sh = Math.sin(ph + Math.PI - ph1) * w;
         const raise = (k === 'R') ? paw : 0;
         b['f' + k].rotation.set(sf * .7 - .5 * lie - raise * 1.6 + Math.sin(t * 11) * .35 * (o.wave || 0) * raise, 0, -s * raise * (.9 + .2 * Math.sin(t * 8) * (o.lick || 0)));
-        b['h' + k].rotation.set(sh * .7 - .75 * sl - .4 * lie, 0, 0);
+        b['h' + k].rotation.set(sh * .7 - .75 * sl - .4 * lie + (o.wiggle || 0) * .25 * Math.sin(t * 15 + ph1), 0, 0);
       }
       const sp = o.wag ?? 2.2, amp = o.tailAmp ?? .5, up = o.tailUp ?? .5, kc = clamp(sit + lie);
-      for (let i = 0; i < 2; i++) { const sw = Math.sin(t * sp - i * .8) * amp * .5; b['t' + i].rotation.set(up * .35 + kc * .1, sw * (1 - kc * .5) + kc * .45, 0); b['t' + i].scale.setScalar(1 + puff * .35); }
-      const blink = (t % 3.3) < .11 ? .1 : 1, open = clamp((o.eye ?? 1) * blink * eyeOpen, .06, 1.2);
-      eyes.forEach((e, i) => e.scale.set(1, clamp(open * (i ? (o.eyeL ?? 1) : (o.eyeR ?? 1)), .06, 1.2), 1));
+      for (let i = 0; i < 2; i++) { const sw = Math.sin(t * sp - i * .8) * amp * .5; b['t' + i].rotation.set(up * .35 + kc * .1 + (o.tailCurl || 0) * (i ? .9 : .3), sw * (1 - kc * .5) + kc * .45, 0); b['t' + i].scale.setScalar(1 + puff * .35); }
+      const blink = (t % 3.3) < .11 && !((o.shine || 0) > .4 || (o.pupil || 0) > .4) ? .1 : 1, open = clamp((o.eye ?? 1) * blink * eyeOpen, .06, 1.2);
+      const pu = o.pupil || 0, sh = o.shine || 0, sq = o.squint || 0;
+      eyes.forEach((e, i) => {
+        const cls = Math.max(sq, i ? (o.winkL || 0) : (o.winkR || 0)), ud = e.userData, k = clamp(open * (i ? (o.eyeL ?? 1) : (o.eyeR ?? 1)), .06, 1.2);
+        e.scale.set(1 + pu * .14, cls > .5 ? 1 : k * (1 + pu * .14), 1);
+        ud.ball.visible = ud.h1.visible = cls <= .5; if (ud.h2) ud.h2.visible = cls <= .5; ud.arc.visible = cls > .5;
+        ud.h1.scale.setScalar(1 + pu * .12 + sh * .12 + sh * .06 * Math.sin(t * 9 + i)); if (ud.h2) ud.h2.scale.setScalar(1 + sh * .3);
+        ud.h3.visible = cls <= .5 && (sh > .2 || pu > .2); ud.h3.scale.setScalar(1 + sh);
+      });
+      cheekMat.opacity = .16 + .42 * (o.blush || 0);
       mouthO.visible = tongue.visible = !!(o.mouth || o.tongue); tongue.position.set(...L(0, F.noseY - .18 - (o.tongue || 0) * .1, F.noseZ - .02 + (o.tongue || 0) * .06)); tongue.scale.set(1, .6 + (o.tongue || 0) * .5, .6);
       shadow.scale.set(lerp(1.0, 1.15, lie), lerp(1.0, 1.1, lie), 1); shadow.scale.multiplyScalar(name === 'mama' ? 1.15 : 1);
     }

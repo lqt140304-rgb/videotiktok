@@ -17,6 +17,13 @@ const P = [
   { cam: [0.5, 2.2, 1.0], look: [8, 2.4, 3.4], fov: 44, mood: 'night', set() { home.door.userData.pivot.rotation.y = 1.25; sen.group.visible = false; } },
   { cam: [1.6, 3.6, 2.2], look: [2.1, 3.0, -2.0], fov: 30, mood: 'night', set() { S.phone.visible = true; sofaSen(); S.phone.userData.draw(1.3, 1); } },
   { cam: [.6, .9, 4.2], look: [0, .6, 1.2], fov: 36, mood: 'day', set() { K.root.visible = true; K.animate(1, { x: 0, z: 1.2, sit: 1, eye: .5 }); standSen(2.2, -1.5, -.3); } },
+  { cam: [0, .75, 4.6], look: [0, .55, 1.2], fov: 22, mood: 'day', set() { sen.group.visible = false; K.root.visible = true; K.animate(1, { x: 0, y: .06, z: 1.2, sit: 1, ...{ eye: .5, earA: .35, tilt: .15, look: [.1, -.12, .1], tailUp: .8 } }); } },
+  { cam: [0, .75, 4.6], look: [0, .55, 1.2], fov: 22, mood: 'day', set() { sen.group.visible = false; K.root.visible = true; K.animate(1, { x: 0, y: .06, z: 1.2, sit: 1, ...{ eye: 1.2, shine: 1, pupil: .6, look: [0, -.15, 0], ear: -.2 } }); } },
+  { cam: [0, .75, 4.6], look: [0, .55, 1.2], fov: 22, mood: 'day', set() { sen.group.visible = false; K.root.visible = true; K.animate(1, { x: 0, y: .06, z: 1.2, sit: 1, ...{ eye: 1.25, pupil: 1, ear: -.4, earY: .8, look: [0, .1, 0], crouch: .5 } }); } },
+  { cam: [0, .75, 4.6], look: [0, .55, 1.2], fov: 22, mood: 'day', set() { sen.group.visible = false; K.root.visible = true; K.animate(1, { x: 0, y: .06, z: 1.2, sit: 1, ...{ squint: 1, blush: 1, look: [0, -.05, .2], tilt: .1 } }); } },
+  { cam: [0, .75, 4.6], look: [0, .55, 1.2], fov: 22, mood: 'day', set() { sen.group.visible = false; K.root.visible = true; K.animate(1, { x: 0, y: .06, z: 1.2, sit: 1, ...{ eye: 1.05, winkL: 1, blush: .5, look: [-.05, -.05, .15], mouth: true } }); } },
+  { cam: [0, .75, 4.6], look: [0, .55, 1.2], fov: 22, mood: 'day', set() { sen.group.visible = false; K.root.visible = true; K.animate(1, { x: 0, y: .06, z: 1.2, sit: 1, ...{ eye: .8, ear: .7, look: [0, .2, .3], lie: .6 } }); } },
+  { cam: [0, .75, 4.6], look: [0, .55, 1.2], fov: 22, mood: 'day', set() { sen.group.visible = false; K.root.visible = true; K.animate(1, { x: 0, y: .06, z: 1.2, sit: 1, ...{ eye: 1.1, tilt: .4, look: [.15, -.25, 0], shine: .5 } }); } },
 ];
 const phone = (await import('./props.js')).makePhone(); scene.add(phone); S.phone = phone;
 window.renderAt = (i) => {
