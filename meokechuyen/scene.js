@@ -181,7 +181,11 @@ function makeHand({ glove = false, skinCol = 0xF1C4A0, sleeveCol = 0xFFFFFF, cuf
   const sp = []; for (let i = 0; i <= 24; i++) { const u = i / 24; sp.push(new THREE.Vector2(.5 + .07 * Math.sin(u * Math.PI) + .04 * (1 - u), -5.2 + u * 4.15)); }
   const sl = add(new THREE.LatheGeometry(sp, 40), coat); sl.rotation.x = Math.PI / 2;
   add(new THREE.TorusGeometry(.5, .13, 24, 48), PHY({ color: cuffCol, roughness: .9, sheen: .7, sheenColor: new THREE.Color(0xffffff) }), [0, 0, -1.02]);   // gấu tay áo
-  if (patch) { const pm = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62), new THREE.MeshStandardMaterial({ map: LOGO, roughness: .7 })); pm.position.set(-.5, .32, -1.9); pm.rotation.set(-Math.PI / 2 + .25, 0, 0); pm.rotation.order = 'YXZ'; pm.rotation.y = -.9; hand.add(pm); }
+  if (patch) {   // miếng logo cong ôm theo ống tay áo (bán kính ống tay ~.55 ở z = -1.9)
+    const tex = LOGO.clone(); tex.needsUpdate = true;
+    const pg = new THREE.CylinderGeometry(.562, .562, .6, 32, 1, true, Math.PI * 1.25 - .55, 1.1);
+    const pm = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ map: tex, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2 }));
+    pm.rotation.x = Math.PI / 2; pm.position.z = -1.9; hand.add(pm); }
   hand.userData.curl = c => { const k = Math.max(0, c); lab.shape([k, k * 1.05, k * 1.1, k * 1.15].map(v => Math.min(1.2, v)), Math.min(.9, .2 + k * .55), .07 * (1 - Math.min(1, k))); };
   hand.userData.curl(curl);
   shine(hand, .35); scene.add(hand); return hand;
@@ -221,11 +225,11 @@ const carrier = new THREE.Group(); const door = new THREE.Group(); {
   const shell = PHY({ color: 0x8FC3E6, roughness: .32, clearcoat: .6, clearcoatRoughness: .25 }), dark = PHY({ color: 0x2f4a63, roughness: .4, clearcoat: .4 });
   mk(new RoundedBoxGeometry(2.0, .12, 1.3, 3, .05), shell, 0, .06, 0); mk(new RoundedBoxGeometry(2.0, .12, 1.3, 3, .05), shell, 0, 1.24, 0);
   mk(new RoundedBoxGeometry(.12, 1.2, 1.3, 3, .05), shell, -.94, .65, 0); mk(new RoundedBoxGeometry(.12, 1.2, 1.3, 3, .05), shell, .94, .65, 0); mk(new RoundedBoxGeometry(2.0, 1.2, .12, 3, .05), shell, 0, .65, -.6);
-  for (let i = 0; i < 4; i++) mk(new RoundedBoxGeometry(.05, .5, .16, 2, .02), dark, .995, .65, -.4 + i * .27);
+  for (let i = 0; i < 4; i++) mk(new RoundedBoxGeometry(.05, .5, .1, 2, .02), dark, .995, .65, -.5 + i * .15);   // khe thông gió nửa sau
   mk(new RoundedBoxGeometry(2.08, .1, 1.38, 3, .04), dark, 0, 1.32, 0);
   mk(new THREE.TorusGeometry(.35, .055, 12, 24, Math.PI), dark, 0, 1.37, 0);
   mk(new RoundedBoxGeometry(1.75, .07, 1.1, 3, .03), PHY({ color: 0xF6D9A8, roughness: 1, sheen: 1, sheenColor: new THREE.Color(0xFFF1D8) }), 0, .14, 0);   // khăn lót
-  const sticker = mk(new THREE.PlaneGeometry(.62, .62), new THREE.MeshStandardMaterial({ map: LOGO, roughness: .4 }), 1.005, .7, .25); sticker.rotation.y = Math.PI / 2;   // nhãn bệnh viện
+  const sticker = mk(new THREE.PlaneGeometry(.62, .62), new THREE.MeshStandardMaterial({ map: LOGO, roughness: .4, polygonOffset: true, polygonOffsetFactor: -2 }), 1.004, .66, .33); sticker.scale.setScalar(.74); sticker.rotation.y = Math.PI / 2;   // nhãn bệnh viện
   door.position.set(-.85, .65, .67); carrier.add(door);
   const chrome = PHY({ color: 0xE3E8EE, metalness: 1, roughness: .22 });
   for (const [w, h, x, y] of [[1.7, .07, .85, .48], [1.7, .07, .85, -.48], [.07, 1.0, 0, 0], [.07, 1.0, 1.7, 0]]) mk(new THREE.BoxGeometry(w, h, .05), chrome, x, y, 0, door);
@@ -276,7 +280,7 @@ const night = new THREE.Group(); {
   const face = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshStandardMaterial({ map: LOGO, roughness: .5, emissive: 0xffffff, emissiveMap: LOGO, emissiveIntensity: .35 })); face.position.z = .056; sign.add(face);
   const acr = new THREE.Mesh(new THREE.PlaneGeometry(1.74, 1.74), PHY({ color: 0xffffff, roughness: .02, transmission: 1, thickness: .02, clearcoat: 1, transparent: true })); acr.position.z = .075; sign.add(acr);
   for (const [x, y] of [[-.8, .8], [.8, .8], [-.8, -.8], [.8, -.8]]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .06, 12), PHY({ color: 0xDDE2E8, metalness: 1, roughness: .2 })); s.rotation.x = Math.PI / 2; s.position.set(x, y, .09); sign.add(s); }
-  sign.position.set(-1.05, 3.45, -5.6); shine(sign, .8); night.add(sign);
+  sign.scale.setScalar(.62); sign.position.set(-.5, 3.7, -5.64); shine(sign, .8); night.add(sign);
   const clk = new THREE.Group(); const cb = new THREE.Mesh(new RoundedBoxGeometry(.9, .36, .08, 3, .04), PHY({ color: 0x1a1d24, roughness: .3, clearcoat: 1 })); clk.add(cb);
   const ct = canvasTex(256, 96, (g, w, h) => { g.fillStyle = '#0a0c10'; g.fillRect(0, 0, w, h); g.fillStyle = '#FF6A5A'; g.font = '700 70px "Be Vietnam Pro"'; g.textAlign = 'center'; g.fillText('02:17', w / 2, 74); });
   const cf = new THREE.Mesh(new THREE.PlaneGeometry(.8, .28), new THREE.MeshBasicMaterial({ map: ct })); cf.material.color.setScalar(1.5); cf.position.z = .045; clk.add(cf); clk.position.set(2.9, 5.2, -5.62); night.add(clk);
