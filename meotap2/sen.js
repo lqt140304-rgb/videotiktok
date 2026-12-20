@@ -256,12 +256,12 @@ export function makeSen(scene, o = {}) {
     else { add(sph(.19, 1.15, 1, 1), hairM, head, [0, -.16, -.5]); add(new THREE.TorusGeometry(.1, .03, 8, 18), PHY({ color: 0x1b1b22, roughness: .6 }), head, [0, -.13, -.4], [.25, 0, 0]); } }
   const P = { torso, pelvis, neck, head };
   // ----- tay -----
-  const aU = home ? [.2, .178] : [.19, .162], aL = home ? [.178, .165] : [.162, .135];
+  const aU = home ? [.2, .178] : [.19, .162], aL = home ? [.178, .14] : [.162, .118];
   const arms = [1, -1].map(side => ({   // side +1: bên trái của Sen
     side, sh: add(sph(aU[0], 1, 1, 1), topArm),
     up: add(tube(aU[0], aU[1], 1.25, { fold: .009, k: 4, ph: side, wr: [[.9, .016, .13, 6]] }), topArm), lo: add(tube(aL[0], aL[1], 1.1, { cap1: false, fold: .008, k: 3, ph: side * 2, wr: [[.1, .014, .12, 6], [.86, .014, .1, 7]] }), topArm),
     seam: add(new THREE.TorusGeometry(aU[0] + .012, .011, 6, 28), topArm),
-    cuff: add(new THREE.CylinderGeometry(aL[1] + .012, aL[1] + .018, home ? .07 : .17, 24, 1, true), home ? trim : top), wrist: add(sph(.1, 1, 1.5, .85), skin),
+    cuff: add(new THREE.CylinderGeometry(aL[1] + .012, home ? aL[1] + .004 : .112, home ? .07 : .17, 24, 1, true), home ? trim : top), wrist: add(latheY(limbGeo(.09, .094, true, true, .22), 16), skin),
     hand: (() => { const h = skinHandLab(skin, o.handS ?? 4.0, side > 0 ? -1 : 1); g.add(h); return h; })(),
   }));
   // ----- chân -----
@@ -292,10 +292,10 @@ export function makeSen(scene, o = {}) {
         const { mid, end } = ik(shp, wr, 1.25, 1.1, pole);
         placeSeg(A.up, shp, mid, Sd); placeSeg(A.lo, mid, end, Sd);
         { const ud = mid.clone().sub(shp).normalize().lerp(sSide.clone().multiplyScalar(A.side), .55).normalize(); A.seam.position.copy(shp).addScaledVector(ud, .05); A.seam.quaternion.setFromUnitVectors(V(0, 0, 1), ud); }
-        const fd = V(...hq.f).normalize(), ad = end.clone().sub(mid).normalize();
+        const ad = end.clone().sub(mid).normalize(), fd = V(...hq.f).normalize(); { const ang = ad.angleTo(fd), mx = hq.bend ?? .7; if (ang > mx) fd.lerp(ad, 1 - mx / ang).normalize(); }   // cổ tay không gập quá mức
         A.cuff.position.copy(end).addScaledVector(ad, -.1); A.cuff.quaternion.setFromUnitVectors(V(0, 1, 0), ad);
-        placeBasis(A.hand, end.clone().addScaledVector(fd, -.03), fd, V(...hq.n));
-        A.wrist.position.copy(end).addScaledVector(ad, -.02); A.wrist.quaternion.setFromUnitVectors(V(0, 1, 0), ad.clone().add(fd).normalize());
+        placeBasis(A.hand, end.clone().addScaledVector(fd, .02), fd, V(...hq.n));
+        A.wrist.position.copy(end).addScaledVector(ad, -.2); A.wrist.quaternion.setFromUnitVectors(V(0, 1, 0), ad);
         A.hand.shape([0, 1, 2, 3].map(k => clamp((hq.curl ?? .3) * (1 + k * .05), 0, 1.2)), hq.th ?? .3, .06);
         A.hand.visible = A.up.visible = A.lo.visible = A.cuff.visible = A.sh.visible = A.wrist.visible = A.seam.visible = hq.show !== false;
       });

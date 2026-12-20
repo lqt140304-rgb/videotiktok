@@ -18,6 +18,8 @@ const P = [
   { cam: [0, 3.9, 14.5], look: [0, 3.7, 1], fov: 34, set() { stand(A, -1.3, 1, Math.PI / 2); stand(B, 1.3, 1, Math.PI + .5); } },
   { cam: [0, 6.6, 6.2], look: [0, 6.45, 1], fov: 40, set() { stand(A, -.5, 1, .3); stand(B, .5, 1, -.3); } },
   { cam: [6.5, 3.0, 4.5], look: [3.0, 2.6, -2.6], fov: 34, set() { sit(A, 2.3, 1.88, -3.3, 0); sit(B, 4.4, 1.88, -3.3, 0); } },
+  { cam: [-.2, 2.7, 4.6], look: [-.75, 2.45, 1], fov: 30, set() { stand(A, -1.3, 1, .5); stand(B, 1.3, 1, 0); } },
+  { cam: [4.6, 3.1, .2], look: [2.9, 2.5, -2.3], fov: 30, set() { sit(A, 2.3, 1.88, -3.3, 0); sit(B, 4.4, 1.88, -3.3, 0); } },
 ];
 window.renderAt = (i) => { const p = P[Math.round(i)]; home.setMood('day'); p.set(); camera.fov = p.fov; camera.position.set(...p.cam); camera.lookAt(...p.look); camera.updateProjectionMatrix(); home.update(1); composer.render(); };
 window.TOTAL = P.length; window.ready = true;
