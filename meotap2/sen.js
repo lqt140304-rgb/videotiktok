@@ -117,35 +117,117 @@ function placeBasis(m, pos, y, z) {   // trục Y = y, trục Z ≈ z
   _m.makeBasis(X, Y, Z); m.quaternion.setFromRotationMatrix(_m); m.position.copy(pos);
 }
 
+// ---------- thân lồng (loft) theo các vòng elip: dáng người thật thay vì ống trụ ----------
+// rings: [y, rx, rz, cz]; bump(x, y, front) cộng thêm vào z (ngực, nếp vải)
+function loft(rings, seg = 40, bump = null, capTop = true, capBot = true) {
+  const pos = [], uv = [], idx = [], R = [];
+  const sub = 5; for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < sub; k++) { const t = k / sub, a = rings[Math.max(0, i - 1)], b = rings[i], c = rings[i + 1], d = rings[Math.min(rings.length - 1, i + 2)];
+    const cr = j => .5 * ((2 * b[j]) + (-a[j] + c[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (-a[j] + 3 * b[j] - 3 * c[j] + d[j]) * t * t * t);
+    R.push([lerp(b[0], c[0], t), Math.max(.001, cr(1)), Math.max(.001, cr(2)), cr(3)]); }
+  R.push(rings.at(-1));
+  R.forEach((r, i) => { for (let j = 0; j <= seg; j++) { const th = j / seg * Math.PI * 2, x = r[1] * Math.sin(th), fr = Math.cos(th); let z = r[3] + r[2] * Math.cos(th);
+    if (bump) z += bump(x, r[0], fr); pos.push(x, r[0], z); uv.push(j / seg, i / (R.length - 1)); } });
+  for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  const cap = (ri, flip) => { const c = pos.length / 3, r = R[ri]; pos.push(0, r[0], r[3]); uv.push(.5, ri ? 1 : 0); for (let j = 0; j < seg; j++) { const a = ri * (seg + 1) + j; flip ? idx.push(c, a + 1, a) : idx.push(c, a, a + 1); } };
+  if (capTop) cap(R.length - 1, false); if (capBot) cap(0, true);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const hx = c => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+// vải dệt mịn có nếp nhăn nhẹ + hoạ tiết tuỳ chọn (chấm bi/sao cho đồ ngủ)
+function cloth(col, rep, o = {}) {
+  const W = 512, B = hx(col), N = o.N ?? 150, D = o.dots ? hx(o.dots) : null, cell = 64;
+  return T.pbr(W, W, (x, y, c) => {
+    const wv = (Math.sin(x / W * N * Math.PI * 2) * Math.sin(y / W * N * Math.PI * 2)) * .5 + .5, wr = c.w[y * W + x], n = c.n[y * W + x];
+    let k = .9 + wv * .06 + (wr - .5) * (o.wrinkle ?? .22) + (n - .5) * .05, C = B, bm = wv * .25 + wr * .9;
+    if (D) { const cx = Math.floor(x / cell), cy = Math.floor(y / cell), ox = ((cy % 2) * .5 + .5) * cell, dx = ((x + ox) % cell) - cell / 2, dy = (y % cell) - cell / 2, r = Math.hypot(dx, dy);
+      if (r < 7.5) { C = D; k = 1; bm += .1; } }
+    return [C[0] * k, C[1] * k, C[2] * k, bm, o.rough ?? .92];
+  }, rep, (w, h) => ({ w: T.fbm(w, h, 5, 7, 4, o.seed ?? 5), n: T.fbm(w, h, 128, 128, 1, 3) }));
+}
+
+export const LEG = [1.62, 1.58], STAND = 3.6;   // dài đùi, ống chân; cao hông khi đứng thẳng
 export function makeSen(scene, o = {}) {
   const g = new THREE.Group(); scene.add(g);
-  const PHY = p => new THREE.MeshPhysicalMaterial(p);
-  const knitT = T.knit(o.sweater ?? 0xB9A7D6, [10, 12]), knit = T.mat(knitT, { bump: 1.6, extra: { sheen: .6, sheenColor: new THREE.Color(0xffffff), sheenRoughness: .6 } });
-  const knitArm = T.mat(T.knit(o.sweater ?? 0xB9A7D6, [6, 10]), { bump: 1.6, extra: { sheen: .6, sheenColor: new THREE.Color(0xffffff), sheenRoughness: .6 } });
-  const pants = T.mat(T.weave(o.pants ?? 0x39465C, [4, 8], 90, (o.pants ?? 0x39465C) - 0x070707), { bump: 1.5 });
-  const skin = PHY({ color: 0xF1C4A0, roughness: .62, sheen: 1, sheenColor: new THREE.Color(0xFFD2C0), sheenRoughness: .5 });
-  const shoe = o.shoes ? PHY({ color: 0x1e1b1a, roughness: .3, clearcoat: .9, clearcoatRoughness: .15 }) : T.mat(T.weave(0xF2B6A0, [2, 2], 30, 0xEAA38C), { bump: 3 });
-  const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
-  const P = {
-    torso: add(latheY([[.0001, -.05], [.6, .02], [.6, .5], [.64, 1.2], [.7, 1.7], [.66, 2.0], [.45, 2.2], [.2, 2.3], [.0001, 2.31]].map(([r, y]) => [r, y / 2.2]), 36), knit),
-    hem: add(new THREE.TorusGeometry(.6, .05, 10, 40), knit),
-    pelvis: add(new THREE.SphereGeometry(1, 32, 20), pants),
-    neck: add(latheY(limbGeo(.17, .16, false, false, .3), 16), skin), head: add(new THREE.SphereGeometry(.46, 28, 20), skin),
-    hair: add(new THREE.SphereGeometry(.5, 28, 20, 0, Math.PI * 2, 0, Math.PI * .62), PHY({ color: 0x2a1d17, roughness: .7 })),
-  };
-  P.torso.scale.z = 1;
+  const home = (o.outfit ?? 'home') === 'home';
+  const PHY = p => new THREE.MeshPhysicalMaterial(p), DS = THREE.DoubleSide;
+  const sheen = { sheen: .5, sheenColor: new THREE.Color(0xffffff), sheenRoughness: .6 };
+  // vật liệu: công sở = sơ mi xanh nhạt + quần vải đen; ở nhà = pijama hồng chấm bi viền trắng
+  const topC = home ? 0xF4C3CF : 0xBFD3EE, botC = home ? 0xF4C3CF : 0x25262D;
+  const topT = cloth(topC, [2, 2], home ? { dots: 0xFFFFFF, seed: 4 } : { seed: 7, wrinkle: .27 });
+  const top = T.mat(topT, { bump: 2.2, extra: { ...sheen, side: DS } }), topArm = T.mat(T.retile(topT, 1, 1.5), { bump: 2.2, extra: sheen });
+  const botT = home ? topT : cloth(botC, [2, 3], { seed: 11, wrinkle: .3, N: 190 });
+  const pants = T.mat(botT, { bump: 2.4, extra: home ? sheen : { sheen: .8, sheenColor: new THREE.Color(0x8890a8), sheenRoughness: .5 } });
+  const trim = PHY({ color: home ? 0xFFFFFF : 0xF4F7FC, roughness: .8, side: DS });
+  const skin = PHY({ color: 0xF3C9A8, roughness: .6, sheen: 1, sheenColor: new THREE.Color(0xFFD2C0), sheenRoughness: .5 });
+  const hairM = T.mat(T.pbr(256, 256, (x, y, c) => { const st = Math.sin(x / 256 * Math.PI * 2 * 90 + c.n[y * 256 + x] * 7) * .5 + .5, k = .97 + st * .05; return [46 * k, 31 * k, 25 * k, st, .5 - st * .1]; }, [1, 1], (w, h) => ({ n: T.fbm(w, h, 3, 24, 3, 9) })), { bump: .12, extra: { sheen: 1, sheenColor: new THREE.Color(0x8a6a55), sheenRoughness: .35 } });
+  const dark = PHY({ color: 0x241a16, roughness: .3, clearcoat: 1 }), white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const shoe = T.mat(T.weave(home ? 0xF2B6A0 : 0xD9D2C6, [2, 2], 30, home ? 0xEAA38C : 0xCFC7BA), { bump: 3 });
+  const add = (geo, mat, par = g, p = null, r = null) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; par.add(m); if (p) m.position.set(...p); if (r) m.rotation.set(...r); return m; };
+  const sph = (r, sx = 1, sy = 1, sz = 1, a = 24, b = 16) => { const ge = new THREE.SphereGeometry(r, a, b); ge.scale(sx, sy, sz); return ge; };
+
+  // ----- thân trên (áo) -----
+  const K = home ? 1.09 : 1;   // đồ ngủ rộng hơn
+  const TR = (home ? [[-.5, .655, .465, 0], [-.3, .65, .46, 0], [.2, .61, .43, 0], [.65, .56, .395, 0], [1.05, .57, .39, .02]] : [[-.2, .5, .36, 0], [.25, .53, .37, 0], [.62, .47, .32, 0], [1.02, .51, .34, .02]])
+    .concat([[1.4, .58 * K, .37 * K, .04], [1.66, .61 * K, .37 * K, .04], [1.88, .65 * K, .33 * K, 0], [2.04, .62 * K, .28 * K, -.02], [2.15, .48, .24, -.03], [2.23, .3, .21, -.03], [2.3, .23, .2, -.03], [2.33, .19, .18, -.03]]);
+  const bust = (x, y, fr) => fr > 0 ? fr * (home ? .08 : .11) * Math.exp(-(((Math.abs(x) - .25) / .2) ** 2)) * Math.exp(-(((y - 1.42) / .27) ** 2)) : 0;
+  const torso = new THREE.Group(); g.add(torso);
+  add(loft(TR, 44, bust, true, !home), top, torso);
+  const frontZ = y => { let i = 0; while (i < TR.length - 2 && TR[i + 1][0] < y) i++; const a = TR[i], b = TR[i + 1], t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1); return lerp(a[3] + a[2], b[3] + b[2], t) + bust(0, y, 1); };
+  // nẹp áo + cúc
+  { const y0 = home ? -.5 : -.15, y1 = 2.1, n = 30, pos = [], idx = [], w = home ? .07 : .055;
+    for (let i = 0; i <= n; i++) { const y = lerp(y0, y1, i / n), z = frontZ(y) + .012; pos.push(-w, y, z - .004, w, y, z - .004); if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setIndex(idx); pg.computeVertexNormals(); add(pg, home ? trim : top, torso);
+    const btn = PHY({ color: home ? 0xFFFFFF : 0xF2F4F8, roughness: .35, clearcoat: .6 });
+    for (const y of (home ? [-.2, .3, .8, 1.3, 1.78] : [.2, .58, .96, 1.34, 1.72, 2.02])) add(new THREE.CylinderGeometry(home ? .045 : .03, home ? .045 : .03, .02, 14), btn, torso, [0, y, frontZ(y) + .022], [Math.PI / 2, 0, 0]); }
+  // cổ áo bẻ (hở phía trước)
+  { const pts = [[.2, .06], [.25, .04], [.33, -.05], [.4, -.2]].map(([r, y]) => new THREE.Vector2(r, y));
+    const col = add(new THREE.LatheGeometry(pts, 36, .42, Math.PI * 2 - .84), home ? trim : top, torso, [0, 2.3, -.03]); col.scale.set(1, 1, .82);
+    if (home) { const pk = add(new RoundedBoxGeometry(.3, .28, .02, 2, .01), top, torso, [.3, 1.05, frontZ(1.05) - .02]); pk.rotation.y = .25; add(new RoundedBoxGeometry(.3, .035, .025, 2, .01), trim, torso, [.3, 1.19, frontZ(1.05) - .015], [0, .25, 0]);
+      const hm = add(loft([[-.52, .66, .47, 0], [-.46, .66, .47, 0]], 44, null, false, false), trim, torso); hm.material.side = DS; } }
+  // ----- hông (quần) + thắt lưng -----
+  const pelvis = new THREE.Group(); g.add(pelvis);
+  const HK = home ? .93 : 1;
+  add(loft([[-.64, .16, .2, 0], [-.55, .46 * HK, .35 * HK, -.01], [-.32, .63 * HK, .43 * HK, -.03], [-.06, .67 * HK, .45 * HK, -.03], [.2, .59, .4, -.01], [.4, .52, .36, 0]], 44, null, true, true), pants, pelvis);
+  if (!home) { const belt = add(loft([[.3, .545, .375, 0], [.42, .52, .36, 0]], 44, null, false, false), PHY({ color: 0x15130f, roughness: .45, clearcoat: .4, side: DS }), pelvis);
+    add(new RoundedBoxGeometry(.13, .11, .03, 2, .012), PHY({ color: 0xC9B37A, metalness: .9, roughness: .3 }), pelvis, [0, .36, .385]); }
+  // ----- cổ, đầu, mặt, tóc -----
+  const neck = add(latheY([[.15, 0], [.135, .15], [.14, .34]], 18), skin);
+  const head = new THREE.Group(); g.add(head);
+  add(sph(.45, .95, 1.08, .98, 36, 26), skin, head);
+  add(sph(.2, 1, .8, 1), skin, head, [0, -.3, .12]);   // cằm tròn
+  for (const s of [-1, 1]) {
+    add(sph(.09, .5, 1, .8), skin, head, [s * .42, -.05, -.02]);   // tai
+    const e = add(sph(.052, 1, 1.35, .5), dark, head, [s * .16, -.02, .395]); e.rotation.y = s * .22;
+    add(sph(.018), white, head, [s * .16 + .015, .01, .425]);
+    add(new THREE.TorusGeometry(.07, .011, 6, 12, Math.PI * .7), dark, head, [s * .165, .1, .4], [0, s * .2, Math.PI * .15 + (s > 0 ? 0 : 0)]).scale.set(1, .5, 1);
+    const bl = add(new THREE.CircleGeometry(.075, 18), new THREE.MeshBasicMaterial({ color: 0xFF8FA0, transparent: true, opacity: .32, depthWrite: false }), head, [s * .25, -.14, .385], [0, s * .5, 0]); bl.castShadow = false;
+  }
+  add(sph(.03, 1, .8, 1), PHY({ color: 0xE9B596, roughness: .6 }), head, [0, -.1, .44]);
+  add(new THREE.TorusGeometry(.055, .012, 6, 14, Math.PI * .8), PHY({ color: 0xC96A6A, roughness: .5 }), head, [0, -.19, .415], [0, 0, Math.PI * 1.1]);
+  // tóc: mũ tóc + mái lệch + búi
+  { const capG = new THREE.SphereGeometry(.5, 40, 28, 0, Math.PI * 2, 0, Math.PI * .56); capG.scale(.97, 1.08, 1.02); add(capG, hairM, head, [0, .04, -.05], [-.28, 0, 0]);
+    add(sph(.4, 1.05, 1.0, .7), hairM, head, [0, -.08, -.2]);   // gáy
+    add(sph(.25, 1.2, .5, .45), hairM, head, [-.15, .36, .29], [.35, .25, .5]); add(sph(.2, 1.1, .5, .45), hairM, head, [.25, .34, .25], [.35, -.4, -.8]);
+    for (const s of [-1, 1]) add(sph(.08, .6, 2.0, 1), hairM, head, [s * .415, .0, .1], [0, 0, s * .08]);   // tóc mai
+    if (home) { add(sph(.2, 1.1, .95, 1.1), hairM, head, [0, .6, -.16]); add(new THREE.TorusGeometry(.13, .045, 8, 20), PHY({ color: 0xF6E27A, roughness: .8 }), head, [0, .47, -.13], [Math.PI / 2 - .25, 0, 0]); }
+    else { add(sph(.19, 1.15, 1, 1), hairM, head, [0, -.16, -.5]); add(new THREE.TorusGeometry(.1, .03, 8, 18), PHY({ color: 0x1b1b22, roughness: .6 }), head, [0, -.13, -.4], [.25, 0, 0]); } }
+  const P = { torso, pelvis, neck, head };
+  // ----- tay -----
+  const aU = home ? [.215, .185] : [.195, .16], aL = home ? [.185, .155] : [.158, .125];
   const arms = [1, -1].map(side => ({   // side +1: bên trái của Sen
-    side, sh: add(new THREE.SphereGeometry(.23, 20, 14), knitArm),
-    up: add(latheY(limbGeo(.25, .2, true, true, 1.25), 24), knitArm), lo: add(latheY(limbGeo(.2, .16, true, false, 1.1), 24), knitArm),
-    cuff: add(new THREE.TorusGeometry(.15, .045, 10, 28), knitArm),
-    hand: (() => { const h = skinHandLab(skin, o.handS ?? 4.6, side > 0 ? -1 : 1); g.add(h); return h; })(),
+    side, sh: add(sph(aU[0] - .015, 1, 1, 1), topArm),
+    up: add(latheY(limbGeo(aU[0], aU[1], true, true, 1.25), 24), topArm), lo: add(latheY(limbGeo(aL[0], aL[1], true, false, 1.1), 24), topArm),
+    cuff: add(new THREE.CylinderGeometry(aL[1] + .012, aL[1] + .018, home ? .07 : .17, 24, 1, true), home ? trim : top), wrist: add(sph(.1, 1, 1.5, .85), skin),
+    hand: (() => { const h = skinHandLab(skin, o.handS ?? 4.0, side > 0 ? -1 : 1); g.add(h); return h; })(),
   }));
+  // ----- chân -----
+  const lT = home ? [.35, .29] : [.33, .245], lS = home ? [.285, .25] : [.24, .2];
   const legs = [1, -1].map(side => ({
-    side, th: add(latheY(limbGeo(.36, .25, true, true, 1.75), 24), pants), sh: add(latheY(limbGeo(.25, .19, true, false, 1.72), 24), pants),
-    hemR: add(latheY([[.2, 0], [.215, .1], [.2, .12]], 24), pants),
-    ankle: add(latheY(limbGeo(.11, .1, true, true, .34), 16), o.shoes ? PHY({ color: 0x2b2b30, roughness: .9 }) : skin),
-    foot: add((() => { const ge = new THREE.SphereGeometry(1, 28, 18); ge.scale(.2, .14, .52); const p = ge.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < -.04) p.setY(i, -.04 - (p.getY(i) + .04) * .3); ge.computeVertexNormals(); return ge; })(), shoe),
-    sole: add(new RoundedBoxGeometry(.4, .06, 1.08, 2, .025), PHY({ color: o.shoes ? 0x111111 : 0xEDE6DA, roughness: .8 })),
+    side, th: add(latheY(limbGeo(lT[0], lT[1], true, true, LEG[0]), 24), pants), sh: add(latheY(limbGeo(lS[0], lS[1], true, false, LEG[1]), 24), pants),
+    hemR: add(new THREE.CylinderGeometry(lS[1] + .012, lS[1] + .016, home ? .07 : .1, 24, 1, true), home ? trim : pants),
+    ankle: add(latheY(limbGeo(.105, .095, true, true, .34), 16), skin),
+    foot: add((() => { const ge = new THREE.SphereGeometry(1, 28, 18); ge.scale(.2, .14, .5); const p = ge.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < -.04) p.setY(i, -.04 - (p.getY(i) + .04) * .3); ge.computeVertexNormals(); return ge; })(), shoe),
+    sole: add(new RoundedBoxGeometry(.4, .06, 1.04, 2, .025), PHY({ color: 0xEDE6DA, roughness: .8 })),
   }));
   const S = {
     group: g, arms, legs, parts: P,
@@ -153,33 +235,33 @@ export function makeSen(scene, o = {}) {
     pose(Q) {
       const h = Q.h || 0, F = V(Math.sin(h), 0, Math.cos(h)), Sd = V(Math.cos(h), 0, -Math.sin(h)), pel = V(...Q.pelvis);
       const lean = Q.lean || 0, tw = Q.twist || 0, sp = UP.clone().multiplyScalar(Math.cos(lean)).addScaledVector(F, Math.sin(lean)).normalize();
-      const chest = pel.clone().addScaledVector(sp, 2.2), sSide = Sd.clone().applyAxisAngle(sp, tw);
-      placeBasis(P.torso, pel.clone().addScaledVector(sp, -.05), sp, F.clone().applyAxisAngle(sp, tw)); P.torso.scale.set(1, 2.2, .66);
-      P.hem.position.copy(pel).addScaledVector(sp, .02); P.hem.quaternion.setFromUnitVectors(V(0, 0, 1), sp); P.hem.scale.set(1, .66, 1);
-      placeBasis(P.pelvis, pel.clone().addScaledVector(UP, -.1), UP, F); P.pelvis.scale.set(.7, .42, .55);
+      const chest = pel.clone().addScaledVector(sp, 2.2), sSide = Sd.clone().applyAxisAngle(sp, tw), tF = Sd.clone().cross(sp).normalize().applyAxisAngle(sp, tw);
+      placeBasis(torso, pel, sp, tF);
+      placeBasis(pelvis, pel, UP.clone().lerp(sp, .35).normalize(), F);
       const hd = Q.head || [0, 0], hdir = sp.clone().applyAxisAngle(Sd, -hd[0]).applyAxisAngle(UP, hd[1]);
-      const neckB = chest.clone().addScaledVector(sp, .05), headC = neckB.clone().addScaledVector(hdir, .62);
-      placeSeg(P.neck, neckB, neckB.clone().addScaledVector(hdir, .3)); placeBasis(P.head, headC, hdir, F); placeBasis(P.hair, headC.clone().addScaledVector(hdir, .03).addScaledVector(F, -.05), hdir, F);
+      const neckB = chest.clone().addScaledVector(sp, .06).addScaledVector(tF, -.03), headC = neckB.clone().addScaledVector(hdir, .68);
+      placeSeg(neck, neckB, neckB.clone().addScaledVector(hdir, .3)); placeBasis(head, headC, hdir, tF.clone().applyAxisAngle(UP, hd[1]));
       arms.forEach((A, i) => {
-        const hq = Q.hands[i], shp = chest.clone().addScaledVector(sp, -.25).addScaledVector(sSide, A.side * .62);
+        const hq = Q.hands[i], shp = chest.clone().addScaledVector(sp, -.37).addScaledVector(sSide, A.side * .5);
         A.sh.position.copy(shp);
-        const wr = V(...hq.p), pole = hq.pole ? V(...hq.pole) : Sd.clone().multiplyScalar(A.side * .6).addScaledVector(F, -.6).addScaledVector(UP, -.4);
+        const wr = V(...hq.p), pole = hq.pole ? V(...hq.pole) : Sd.clone().multiplyScalar(A.side * .5).addScaledVector(F, -.8).addScaledVector(UP, -.35);
         const { mid, end } = ik(shp, wr, 1.25, 1.1, pole);
         placeSeg(A.up, shp, mid, Sd); placeSeg(A.lo, mid, end, Sd);
-        const fd = V(...hq.f).normalize();
-        A.cuff.position.copy(end).addScaledVector(end.clone().sub(mid).normalize(), -.05); A.cuff.quaternion.setFromUnitVectors(V(0, 0, 1), end.clone().sub(mid).normalize());
+        const fd = V(...hq.f).normalize(), ad = end.clone().sub(mid).normalize();
+        A.cuff.position.copy(end).addScaledVector(ad, -.1); A.cuff.quaternion.setFromUnitVectors(V(0, 1, 0), ad);
         placeBasis(A.hand, end.clone().addScaledVector(fd, -.03), fd, V(...hq.n));
+        A.wrist.position.copy(end).addScaledVector(ad, -.02); A.wrist.quaternion.setFromUnitVectors(V(0, 1, 0), ad.clone().add(fd).normalize());
         A.hand.shape([0, 1, 2, 3].map(k => clamp((hq.curl ?? .3) * (1 + k * .05), 0, 1.2)), hq.th ?? .3, .06);
-        A.hand.visible = A.up.visible = A.lo.visible = A.cuff.visible = A.sh.visible = hq.show !== false;
+        A.hand.visible = A.up.visible = A.lo.visible = A.cuff.visible = A.sh.visible = A.wrist.visible = hq.show !== false;
       });
       legs.forEach((L, i) => {
-        const fq = Q.feet[i], hip = pel.clone().addScaledVector(Sd, L.side * .36).addScaledVector(UP, -.15), an = V(...fq.p), fd = fq.f ? V(...fq.f).normalize() : F;
-        const { mid, end } = ik(hip, an.clone().addScaledVector(UP, .22), 1.75, 1.72, fq.pole ? V(...fq.pole) : F.clone().addScaledVector(UP, .2));
+        const fq = Q.feet[i], hip = pel.clone().addScaledVector(Sd, L.side * .33).addScaledVector(UP, -.2), an = V(...fq.p), fd = fq.f ? V(...fq.f).normalize() : F;
+        const { mid, end } = ik(hip, an.clone().addScaledVector(UP, .22), LEG[0], LEG[1], fq.pole ? V(...fq.pole) : F.clone().addScaledVector(UP, .2));
         placeSeg(L.th, hip, mid, Sd); placeSeg(L.sh, mid, end, Sd); placeSeg(L.ankle, end.clone().addScaledVector(UP, -.32), end.clone().addScaledVector(UP, .02));
-        placeSeg(L.hemR, end.clone().addScaledVector(UP, -.06), end.clone().addScaledVector(UP, .06), Sd);
+        const sd = end.clone().sub(mid).normalize(); L.hemR.position.copy(end).addScaledVector(sd, -.04); L.hemR.quaternion.setFromUnitVectors(V(0, 1, 0), sd);
         const toe = fq.toe || 0, ax = fd.clone().cross(UP).normalize(), fdir = fd.clone().applyAxisAngle(ax, toe), up2 = UP.clone().applyAxisAngle(ax, toe);
-        placeBasis(L.foot, an.clone().addScaledVector(fdir, .32).addScaledVector(up2, .08), up2, fdir);
-        placeBasis(L.sole, an.clone().addScaledVector(fdir, .32).addScaledVector(up2, -.03), up2, fdir);
+        placeBasis(L.foot, an.clone().addScaledVector(fdir, .3).addScaledVector(up2, .08), up2, fdir);
+        placeBasis(L.sole, an.clone().addScaledVector(fdir, .3).addScaledVector(up2, -.03), up2, fdir);
       });
     }
   };

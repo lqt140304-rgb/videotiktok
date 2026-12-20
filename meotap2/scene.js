@@ -1,7 +1,8 @@
 // Bé Cam tập 2: "Tớ là chủ cái nhà này". renderAt(t) là hàm thuần theo thời gian.
 import { THREE, lerp, clamp, ease, sstep, hash, V, canvasTex } from './common.js';
 import { makeStage } from './stage.js';
-import { makePhone, makeBag, makeMug } from './props.js';
+import { makePhone, makeBag, makeMug, RB, mesh } from './props.js';
+import * as T from './tex.js';
 
 const $ = id => document.getElementById(id);
 const S = await makeStage($('c'));
@@ -55,7 +56,19 @@ const deskLampLight = new THREE.SpotLight(0xFFD08A, 0, 8, .8, .6, 1.4); scene.ad
 const keys = home.laptop.userData.keys, keyPos = home.laptop.userData.keyPos, _m = new THREE.Matrix4();
 const pressKeys = (set) => { keyPos.forEach(([x, z], i) => { _m.makeTranslation(x, .05 + .012 - (set.has(i) ? .012 : 0), z); keys.setMatrixAt(i, _m); }); keys.instanceMatrix.needsUpdate = true; };
 
-const optional = [K.root, sen.group, phone, bag, mug2, ...shards, ...drops, puddle, dot, heat, W_SEN, ARROW, W_CHOANG, W_LEN, W_XUONG, W_CHUI, W_RU, W_AM, ...hearts, ...qs, ex, ex2, ...sparks, sweat];
+// dép đi trong nhà của Sen + chăn len gấp trên sofa (thay cho nhân vật người)
+const slippers = new THREE.Group(); scene.add(slippers);
+{ const up = T.mat(T.weave(0xF2B6A0, [2, 2], 30, 0xEAA38C), { bump: 3 }), so = new THREE.MeshPhysicalMaterial({ color: 0xEDE6DA, roughness: .85 });
+  for (const [x, z, r] of [[-.28, 0, .12], [.3, .25, -.25]]) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = r; slippers.add(g);
+    mesh(RB(.44, .07, 1.12, .03), so, g, [0, .035, 0]);
+    const ge = new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2); ge.scale(.22, .17, .34); mesh(ge, up, g, [0, .07, .2]);
+    const pom = new THREE.SphereGeometry(.085, 14, 10); mesh(pom, up, g, [0, .2, .36]); } }
+const blanket = new THREE.Group(); scene.add(blanket);
+{ const kn = T.mat(T.knit(0xC9B7E0, [5, 4]), { bump: 1.4 }); const ge = RB(1.7, .2, 1.25, .09, 4), pp = ge.attributes.position;
+  for (let i = 0; i < pp.count; i++) pp.setY(i, pp.getY(i) + Math.sin(pp.getX(i) * 3.1) * .025 + Math.cos(pp.getZ(i) * 4) * .02); ge.computeVertexNormals();
+  mesh(ge, kn, blanket, [0, .1, 0]); mesh(RB(1.7, .12, .4, .06, 4), kn, blanket, [0, .25, -.38], [.08, 0, 0]); }
+const BL = V(2.3, 1.88, -3.25), BLT = BL.y + .22;   // mặt chăn
+const optional = [K.root, sen.group, slippers, blanket, phone, bag, mug2, ...shards, ...drops, puddle, dot, heat, W_SEN, ARROW, W_CHOANG, W_LEN, W_XUONG, W_CHUI, W_RU, W_AM, ...hearts, ...qs, ex, ex2, ...sparks, sweat];
 
 // ---------- Sen: các tư thế ----------
 const v3 = a => V(...a);
@@ -69,6 +82,14 @@ function senStand(x, z, h, o = {}) {   // đứng, có thể đi (o.ph), tay bu�
   const pel = [x, 3.42 + Math.abs(Math.cos(ph)) * .06 * w, z], sw = Math.sin(ph) * .35 * w;
   const hand = (s) => { const p = v3(pel).addScaledVector(Sd, s * .78).addScaledVector(F, -sw * s).add(V(0, -1.45, 0)); return { p: p.toArray(), f: [0, -1, 0], n: Sd.clone().multiplyScalar(-s).toArray(), curl: .3 }; };
   sen.pose({ pelvis: pel, h, lean: o.lean ?? .04, head: o.head, hands: o.hands || [hand(1), hand(-1)], feet: walkFeet(x, z, h, ph, .55, .22, w) });
+}
+// nắm một thanh tròn: C = điểm trên trục thanh, D = hướng trục, toward = hướng lòng bàn tay nhìn về thanh (từ người ra)
+// (hình học bàn tay: khoang nắm ở toạ độ cục bộ y .392, z .158 khi curl .8)
+function grip(C, D, toward, side, o = {}) {   // side: 0 = tay trái Sen, 1 = tay phải
+  const tv = a => a.isVector3 ? a.clone() : V(...a), d = tv(D).normalize(), tw = tv(toward); tw.addScaledVector(d, -tw.dot(d)).normalize();
+  const ts = side === 0 ? -1 : 1, n = d.clone().cross(tw).multiplyScalar(ts * (o.flip ? -1 : 1)), f = n.clone().cross(d);
+  const p = tv(C).addScaledVector(f, -.362).addScaledVector(n, -.158);
+  return { p: p.toArray(), f: f.toArray(), n: n.toArray(), curl: .8, th: .75, pole: o.pole };
 }
 function senSit(x, y, z, h, o = {}) {   // ngồi: y = mặt nệm; o.hands có thể ghi đè
   const F = V(Math.sin(h), 0, Math.cos(h)), Sd = V(Math.cos(h), 0, -Math.sin(h)), pel = V(x, y + .3, z);
@@ -100,16 +121,12 @@ shot('hook', (lt, p, t) => {
   K.root.visible = sen.group.visible = true; MOOD = 'day';
   const senT = cl(/^sen$/, 0, 4.4), hai = cl(/^hai$/, 1, 2.4);
   K.animate(t, { x: 0, y: RUG, z: .9, sit: 1, eye: lerp(.5, .42, sstep(1.3, 2, lt)), look: [Math.sin(lt * .8) * .08, -.1, .12], wag: 1.5, tailAmp: .3, mouth: lt > hai && lt < hai + .25, puff: .1, earA: .3, tilt: .08, tailUp: .9, tailCurl: .5 });
-  // Sen lau nhà phía sau: cây lau đẩy qua lại
-  const sw = Math.sin(lt * 2.4), mx = 1.7 + sw * .7, mz = -1.0 + Math.cos(lt * 2.4) * .12;
-  home.mop.visible = true; const top = V(2.55, 4.5, -2.0), base = V(mx, .02, mz); const dir = top.clone().sub(base); home.mop.position.copy(base); home.mop.quaternion.setFromUnitVectors(V(0, 1, 0), dir.clone().normalize()); home.mop.scale.set(1, dir.length() / 5.9, 1);
-  const hp = u => base.clone().lerp(top, u), dn = dir.clone().normalize().negate(), side = V(.6, 0, .8).normalize();
-  senStand(3.0, -2.6, -.75, { lean: .22, hands: [{ p: hp(.66).addScaledVector(side, .1).add(V(0, .12, 0)).toArray(), f: side.clone().negate().toArray(), n: dn.toArray(), curl: 1.0, th: .7 }, { p: hp(.86).addScaledVector(side, .1).add(V(0, .12, 0)).toArray(), f: side.clone().negate().toArray(), n: dn.toArray(), curl: 1.0, th: .7 }], ph: 0 });
+  slippers.visible = true; slippers.position.set(2.7, RUG, -1.4); slippers.rotation.y = -.5;
   const u = ease(sstep(.2, senT - .2, lt));
-  camLerp([[0, 1.05, 4.3], [0, .95, .9]], [[.5, 1.5, 9.2], [1.1, 1.6, -.8]], u, [30, 40]);
-  // chữ SEN + mũi tên chỉ vào tay
-  const k = on(/^sen$/, 0, .25), hand = hp(.76);
-  setW(W_SEN, hand.x - 1.1, hand.y + 1.15 + Math.sin(t * 3) * .04, hand.z + .6, k * .9 * (1 + .06 * Math.sin(lt * 14) * Math.exp(-(lt - senT) * 3)), -.08);
+  camLerp([[0, 1.05, 4.3], [0, .95, .9]], [[.2, 1.3, 6.0], [.85, .7, -.2]], u, [30, 40]);
+  // chữ SEN + mũi tên chỉ vào đôi dép của Sen
+  const k = on(/^sen$/, 0, .25), hand = V(2.5, .1, -1.0);
+  setW(W_SEN, hand.x - 1.0, hand.y + 1.15 + Math.sin(t * 3) * .04, hand.z + .6, k * .9 * (1 + .06 * Math.sin(lt * 14) * Math.exp(-(lt - senT) * 3)), -.08);
   setW(ARROW, hand.x - .55, hand.y + .55, hand.z + .6, k * .55, 0);
 });
 // 2. Luật nhà... cốc của trọng lực. Không phải tớ đâu.
@@ -152,7 +169,7 @@ shot('laptop', (lt, p, t) => {
   K.root.visible = lt > nen - .6;
   setW(qs[1], kpos().x + .2, kpos().y + .75 + Math.sin(t * 4) * .02, kpos().z - .5, pulse(lt, nen - .3, ngoi + .1, .12) * .3, -.15);
   // phím bị dẫm + chữ k chạy
-  const typing = lt < nen - .2, nk = Math.floor(Math.max(0, lt - (nen - .1)) * 18 * (lt < het ? 1 : 0)) + (lt >= het ? Math.floor((het - nen + .1) * 18) : 0);
+  const typing = false, nk = Math.floor(Math.max(0, lt - (nen - .1)) * 18 * (lt < het ? 1 : 0)) + (lt >= het ? Math.floor((het - nen + .1) * 18) : 0);
   const set = new Set(); if (typing) { for (let i = 0; i < 4; i++) set.add(Math.floor(hash(Math.floor(lt * 9) + i * 7) * 50)); } else if (walkIn > .5) for (let i = 0; i < 9; i++) set.add(20 + i * 3 + Math.floor(hash(i) * 3));
   pressKeys(set);
   home.laptop.userData.draw(off ? 'off' : 'on', typing ? 0 : nk, t);
@@ -161,7 +178,6 @@ shot('laptop', (lt, p, t) => {
   const freeze = sstep(nen - .3, nen + .3, lt), F = V(0, 0, -1);
   const tap = s => typing ? Math.max(0, Math.sin(t * 18 + s * 1.7)) * .05 : 0;
   const hand = (s, i) => ({ p: [LP.x + s * .33 + (i ? .05 : 0), TOP + .23 + tap(s) + freeze * (.55 + s * .05), LP.z + .52 + freeze * .35], f: [0, -.35 + freeze * .55, -1], n: [0, -1 + freeze * .4, freeze * .3], curl: lerp(.45, .2, freeze), th: .25 });
-  senSit(-4.25, 2.22, -2.5, Math.PI, { lean: .32, head: [.4, 0], hands: [hand(-1, 0), hand(1, 1)], feetF: .1 });
   if (lt < nen - .4) camLerp([[-2.55, 4.3, -4.0], [-4.4, 3.2, -4.55]], [[-2.7, 4.15, -4.1], [-4.4, 3.2, -4.55]], lt / nen, 42);
   else cam([-1.9, 4.6, -3.5], [-4.4, 3.3, -4.6], 42);
   if (lt > het) setW(ex, -4.0, 4.55, -3.4, sstep(het + .1, het + .25, lt) * .35);
@@ -172,8 +188,7 @@ shot('chair', (lt, p, t) => {
   const am = cl(/^còn$/, 0, 1.4), cua = cl(/^của$/, 0, 2.3);
   const chair = home.chair; chair.position.set(-4.3, 0, -2.1); chair.rotation.y = .25 + sstep(0, 1, lt) * .3;
   const up = sstep(.05, .75, lt), wk = clamp((lt - .6) / 1.6);
-  if (lt < .7) senSit(-4.3, 2.22 + up * .6, -2.05 + up * .3, .25, { lean: .12 + up * .3 });
-  else senStand(lerp(-4.0, -1.0, wk), lerp(-1.6, -.4, wk), 1.4, { walk: 1, ph: (lt - .7) * 6.5 });
+  // ghế còn xoay nhẹ như vừa có người đứng dậy
   const sy = 2.06, jump = sstep(am - .5, am + .1, lt), curl = sstep(cua - .3, cua + .3, lt);
   const jx = lerp(-3.2, -4.3, jump), jz = lerp(-.4, -2.0, jump), jy = lerp(0, sy, jump) + Math.sin(Math.PI * jump) * .9;
   K.animate(t, { x: jx, y: jy, z: jz, h: lerp(-2.6, -.2 + curl * .5, jump), sit: 1 - curl, lie: curl, eye: lerp(1, .45, curl), look: [0, .1, .15 * curl], wag: 1.5, tailAmp: .3, earA: .3 * curl, tilt: .1 * curl, blush: .3 * curl, tailCurl: .5, w: jump > .05 && jump < .95 ? 1 : 0, ph: lt * 10, scale: 1 });
@@ -240,34 +255,28 @@ shot('night', (lt, p, t) => {
   if (lt < mat - .15) {   // cửa mở, đèn hành lang hắt vào, chân Sen bước chậm
     door.rotation.y = 1.3 * ease(sstep(.0, 1.0, lt)); home.hallK = sstep(0, .8, lt);
     const wk = clamp((lt - .5) / 2.2);
-    senStand(lerp(9.6, 6.2, wk), 3.1, -Math.PI / 2, { walk: 1, ph: lt * 3.6, lean: .12 });
+    slippers.visible = true; slippers.position.set(lerp(7.6, 7.2, sstep(1, 2.5, lt)), 0, 3.1); slippers.rotation.y = -Math.PI / 2;   // dép ở cửa
     cam([3.4, .45, 4.6], [7.6, 1.3, 3.0], 42);
   } else if (lt < hinh - .1) {   // túi xách rơi xuống sofa
     home.hallK = 1; door.rotation.y = 1.3;
     const u = lt - mat + .15, fall = sstep(0, .45, u);
     bag.visible = true; bag.position.set(4.6, lerp(3.6, 1.88, fall * fall), -2.7); bag.rotation.set(0, .5, lerp(.6, 1.45, fall) * (fall < 1 ? 1 : 1));
-    senStand(6.4, -1.6, -2.4, { lean: .1, walk: 0 });
     cam([2.9, 2.7, .6], [4.4, 2.0, -2.7], 40, u > .45 && u < .6 ? .015 : 0);
   } else {   // ngồi gục, điện thoại sáng, chấm đỏ trên màn hình
     home.hallK = 1; door.rotation.y = 1.3;
     bag.visible = true; bag.position.set(4.6, 1.88, -2.7); bag.rotation.set(0, .5, 1.45);
     const ph = phoneOnLap(t, 1);
     phone.userData.draw(t, on(/^chấm$/, 0, .3));
-    if (lt < cham - .2) camLerp([[4.6, 1.0, 1.6], [2.4, 2.05, -2.4]], [[4.0, 1.05, 1.0], [2.4, 2.1, -2.4]], ease(clamp((lt - hinh) / (cham - hinh))), 40);
+    if (lt < cham - .2) camLerp([[4.5, 2.9, 1.3], [2.8, 2.1, -2.9]], [[3.9, 2.85, .6], [2.8, 2.1, -2.9]], ease(clamp((lt - hinh) / (cham - hinh))), 40);
     else { const P0 = phone.position; camLerp([[P0.x + .05, P0.y + 1.25, P0.z - .6], P0.toArray()], [[P0.x + .03, P0.y + 1.0, P0.z - .45], P0.toArray()], ease(clamp((lt - cham + .2) / 1.4)), 36); }
   }
 });
-function phoneOnLap(t, show = 1, k = 0, rest = false) {   // Sen ngồi gục trên sofa cầm điện thoại; k: tay rời điện thoại để vuốt mèo
-  const pel = [2.1, 1.88, -3.15], ph = V(2.05, 2.95, -2.15);
-  const n = V(0, .82, -.57).normalize(), f = V(.12, .56, .82).normalize();
-  const hold = { p: ph.clone().addScaledVector(f, -.5).addScaledVector(n, -.07).toArray(), f: f.toArray(), n: n.toArray(), curl: .28, th: .3 };
-  const stroke = rest ? { p: [1.5, 2.78, -2.2], f: [0, -.25, 1], n: [0, -1, -.25], curl: .35, th: .3 } : { p: [2.15 + Math.sin(t * 2.2) * .12, 3.45 + Math.sin(t * 4.4) * .04, -1.75], f: [0, -.45, 1], n: [0, -1, -.3], curl: .25, th: .2 };
-  const left = { p: [2.55, 2.72, -2.25], f: [0, -.25, 1], n: [0, -1, -.25], curl: .35, th: .3 };
-  const right = k > 0 ? { p: V(...hold.p).lerp(V(...stroke.p), k).toArray(), f: V(...hold.f).lerp(V(...stroke.f), k).toArray(), n: V(...hold.n).lerp(V(...stroke.n), k).toArray(), curl: lerp(.62, .25, k), th: .25 } : hold;
-  senSit(pel[0], pel[1], pel[2], 0, { lean: .38, head: [.7, 0], hands: [left, right] });
-  if (k < .5) { phone.visible = show > 0; phone.position.copy(ph); phone.lookAt(ph.clone().add(n)); phone.rotateZ(-.12); }
-  else { phone.visible = true; phone.position.set(3.1, 1.92, -2.3); phone.rotation.set(-Math.PI / 2, 0, .4); }
-  phoneLight.intensity = 3.5 * show; phoneLight.position.copy(phone.position).addScaledVector(V(0, 1, 0), .3);
+const _ph = new THREE.Object3D();
+function phoneOnLap(t, show = 1) {   // điện thoại nằm úp ngửa trên sofa cạnh chăn, màn hình sáng; dép bị đá dưới sàn
+  blanket.visible = slippers.visible = true; blanket.position.copy(BL); blanket.rotation.y = .1;
+  slippers.position.set(2.0, 0, -1.6); slippers.rotation.y = .9;
+  const ph = V(2.95, BLT + .03, -2.95); phone.visible = true; phone.position.copy(ph); phone.rotation.set(-Math.PI / 2, 0, Math.PI - .35);
+  phoneLight.intensity = 3.5 * show; phoneLight.position.copy(ph).add(V(0, .4, 0));
   return ph;
 }
 // 8. Tớ không bắt được chấm đỏ... chỉ cần ngồi yên là có.
@@ -287,26 +296,26 @@ shot('lap', (lt, p, t) => {
   bag.position.set(4.6, 1.88, -2.7); bag.rotation.set(0, .5, 1.45);
   const treo = cl(/^trèo$/, 0, .8), ngoi = cl(/^ngồi$/, 0, 2.5), ru = cl(/^rừ$/, 0, 3.8);
   const stroke = sstep(ngoi + .2, ru - .2, lt);
-  phoneOnLap(t, 1 - stroke * .6, stroke); phone.userData.draw(t, 0);
+  phoneOnLap(t, 1 - stroke * .7); phone.userData.draw(t, 0);
   const j = sstep(treo - .2, treo + .7, lt), curl = sstep(treo + .7, ngoi + .3, lt);
-  const lx = lerp(2.6, 2.1, j), lz = lerp(.6, -1.95, j), ly = lerp(RUG, 2.5, j) + Math.sin(Math.PI * j) * 1.1;
+  const lx = lerp(2.6, BL.x, j), lz = lerp(.6, BL.z, j), ly = lerp(RUG, BLT, j) + Math.sin(Math.PI * j) * 1.3;
   K.animate(t, { x: lx, y: ly, z: lz, h: lerp(Math.PI, Math.PI * 2 + .5, curl), lie: curl, sit: 1 - curl, eye: lerp(1, .12, sstep(ru - .5, ru, lt)) * lerp(1, .6, curl), look: [0, lerp(-.4, .2, curl), .2 * curl], wag: .8, tailAmp: .2, w: j > .05 && j < .95 ? 1 : 0, ph: lt * 9, bob: lt > ru ? Math.sin(t * 9) * .006 : 0, squint: lt > ru - .3 ? 1 : 0, blush: .3 + .7 * sstep(ngoi, ru, lt), tailCurl: curl * .6 });
-  if (lt > ru - .2) { showHearts(t, [2.2, 3.2, -1.8], 4, .5); setW(W_RU, 2.95, 3.6 + Math.sin(t * 3) * .04, -1.6, sstep(ru, ru + .3, lt) * .32, -.06); }
-  if (lt < ngoi - .1) camLerp([[4.6, 2.3, 2.2], [2.4, 2.3, -1.8]], [[4.3, 2.8, 1.7], [2.3, 2.75, -1.9]], ease(lt / ngoi), 40);
-  else camLerp([[4.3, 3.45, 1.4], [2.2, 3.0, -1.95]], [[4.0, 3.4, 1.0], [2.2, 3.0, -1.95]], ease(clamp((lt - ngoi) / 3)), 38);
+  if (lt > ru - .2) { showHearts(t, [2.4, 2.8, -3.1], 4, .5); setW(W_RU, 3.15, 3.2 + Math.sin(t * 3) * .04, -2.9, sstep(ru, ru + .3, lt) * .32, -.06); }
+  if (lt < ngoi - .1) camLerp([[4.6, 2.2, 2.0], [2.5, 1.9, -2.6]], [[4.4, 2.7, .9], [2.4, 2.4, -3.2]], ease(lt / ngoi), 40);
+  else camLerp([[4.3, 3.0, .2], [2.35, 2.45, -3.25]], [[4.0, 2.95, -.2], [2.35, 2.45, -3.25]], ease(clamp((lt - ngoi) / 3)), 36);
 });
 // 10. Sen cười rồi kìa. Thấy chưa, tớ mới là chủ nhà này. Mai tớ đẩy cốc tiếp.
 shot('end', (lt, p, t) => {
   MOOD = 'night'; home.hallK = 1; home.door.userData.pivot.rotation.y = 1.3; sen.group.visible = K.root.visible = bag.visible = mug2.visible = true;
   home.lampK = sstep(0, .4, lt);
   bag.position.set(4.6, 1.88, -2.7); bag.rotation.set(0, .5, 1.45);
-  phoneOnLap(t, .4, 1, true); phone.userData.draw(t, 0); mug.visible = false;
+  phoneOnLap(t, .1, 1, true); phone.userData.draw(t, 0); mug.visible = false;
   const thay = cl(/^thấy$/, 0, 1.4), mai = cl(/^mai$/, 0, 3.6);
   const wink = pulse(lt, thay + .3, thay + .95, .12);
-  K.animate(t, { x: 2.1, y: 2.5, z: -1.95, h: .35, sit: 1, look: [-.1, -.05, .15], eye: lerp(1, .6, sstep(.0, .5, lt)) * (lt > thay ? 1.6 : 1), winkL: wink > .3 ? 1 : 0, earA: .3, blush: .5, tailCurl: .6, mouth: lt > thay - .2 && lt < mai + .9 && ((lt * 5) % 1) < .5, wag: 2.5, tailAmp: .4, tailUp: .6 });
+  K.animate(t, { x: BL.x, y: BLT, z: BL.z, h: .35, sit: 1, look: [-.1, -.05, .15], eye: lerp(1, .6, sstep(.0, .5, lt)) * (lt > thay ? 1.6 : 1), winkL: wink > .3 ? 1 : 0, earA: .3, blush: .5, tailCurl: .6, mouth: lt > thay - .2 && lt < mai + .9 && ((lt * 5) % 1) < .5, wag: 2.5, tailAmp: .4, tailUp: .6 });
   mug2.position.set(-2.4, TOP, -3.6); mug2.rotation.y = Math.PI - .7;
-  if (lt < mai - .1) camLerp([[3.2, 3.45, 1.5], [2.1, 3.15, -1.95]], [[3.0, 3.4, 1.0], [2.1, 3.15, -1.95]], ease(clamp(lt / mai)), 32);
-  else camLerp([[3.0, 3.4, 1.0], [2.1, 3.15, -1.95]], [[-.2, 3.6, -1.2], [-2.4, 3.25, -3.6]], ease(clamp((lt - mai + .1) / .8)), [30, 26]);
+  if (lt < mai - .1) camLerp([[3.5, 2.95, .2], [2.3, 2.65, -3.25]], [[3.3, 2.9, -.3], [2.3, 2.65, -3.25]], ease(clamp(lt / mai)), 32);
+  else camLerp([[3.3, 2.9, -.3], [2.3, 2.65, -3.25]], [[-.2, 3.6, -1.2], [-2.4, 3.25, -3.6]], ease(clamp((lt - mai + .1) / .8)), [30, 26]);
   $('tap3').style.opacity = sstep(.82, .92, p);
 });
 // 11. Mèo nhà cậu đang quản lý cậu kiểu gì? Kể tớ nghe với!
@@ -339,9 +348,11 @@ window.renderAt = (t) => {
   const lt = t - b.s0, p = clamp(lt / (e0 - b.s0));
   curBeat = b; curT = t;
   shots[b.shot](lt, p, t);
+  sen.group.visible = false; home.mop.visible = false;
   home.setMood(MOOD, home.hallK);
   if (MOOD === 'dim') { const k = home.dimK; home.lights.sun.intensity = lerp(3.3, 1.0, k); home.lights.hemi.intensity = lerp(.9, .3, k); scene.environmentIntensity = lerp(.35, .1, k); }
   if (home.lampK > 0) { home.lampOn(home.lampK); deskLampLight.intensity = 14 * home.lampK; const h = home.lamp.userData.bulb.getWorldPosition(V()); deskLampLight.position.copy(h); deskLampLight.target.position.set(-3.0, TOP, -3.9); }
+  const dbg = new URLSearchParams(location.search).get('cam'); if (dbg) { const v = dbg.split(',').map(Number); CAM = { p: v.slice(0, 3), l: v.slice(3, 6), fov: v[6] || 30, shake: 0 }; }
   const c = CAM || { p: [0, 3, 12], l: [0, 1.5, 0], fov: 38, shake: 0 }, sh = c.shake || 0, sw = .012;
   camera.fov = c.fov; camera.updateProjectionMatrix();
   camera.position.set(c.p[0] + Math.sin(t * .7) * sw + Math.sin(t * 37) * sh, c.p[1] + Math.sin(t * .9) * sw * .6 + Math.cos(t * 41) * sh, c.p[2]);
