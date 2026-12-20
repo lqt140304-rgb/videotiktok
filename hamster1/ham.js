@@ -175,7 +175,9 @@ export function makeHamster() {
         // tay: giơ lên miệng (paw), khoanh tay (cross), đi
         const sw = Math.sin(ph + (k === 'L' ? 0 : Math.PI)) * w, raise = Math.max(o['paw' + k] ?? o.paw ?? 0, stand * .35 * (1 - cross));
         b['f' + k].rotation.set(sw * .9 - raise * 1.25 + cross * .55 - curl * .4, -s * cross * .2, -s * (raise * .3 + cross * .95));
-        paws[k].arm.position.copy(paws[k].base).add(v.set(0, -cross * .04, cross * .16)); paws[k].arm.scale.setScalar(1 + cross * .05);
+        paws[k].arm.position.copy(paws[k].base).add(v.set(0, -cross * .04, cross * .16));
+        // lúc nghỉ: tay rút vào lông ngực (không thành "chân thứ 5"); giơ tay/khoanh tay mới hiện
+        const show = ss(.05, .3, Math.max(raise, cross)); paws[k].arm.visible = show > .01; paws[k].arm.scale.setScalar(Math.max(.01, show) * (1 + cross * .05));
         b['h' + k].rotation.set(-sw * .9 + stand * .8 - curl * .3, 0, 0);
       }
       b.tail.rotation.set(Math.sin(t * 6) * .2 * w, 0, 0);
