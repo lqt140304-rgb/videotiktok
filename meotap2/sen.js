@@ -221,24 +221,37 @@ export function makeSen(scene, o = {}) {
     add(new RoundedBoxGeometry(.13, .11, .03, 2, .012), PHY({ color: 0xC9B37A, metalness: .9, roughness: .3 }), pelvis, [0, .36, .385]);
     for (const a of [.55, -.55, 1.9, -1.9, Math.PI]) add(new RoundedBoxGeometry(.045, .145, .02, 1, .008), pants, pelvis, [.54 * Math.sin(a), .36, .372 * Math.cos(a)], [0, a, 0]); }
   // ----- cổ, đầu, mặt, tóc -----
-  const neck = add(latheY([[.15, 0], [.135, .15], [.14, .34]], 18), skin);
+  const neck = add(latheY([[.16, 0], [.135, .12], [.128, .3], [.135, .45]], 20), skin);
   const head = new THREE.Group(); g.add(head);
-  add(sph(.45, .95, 1.08, .98, 36, 26), skin, head);
-  add(sph(.2, 1, .8, 1), skin, head, [0, -.3, .12]);   // cằm tròn
+  // đầu dạng lồng: trán tròn, gò má, hàm thon dần về cằm nhọn (mặt V-line)
+  const HR = [[-.52, .035, .045, .135], [-.475, .105, .1, .115], [-.39, .195, .19, .08], [-.26, .285, .29, .04], [-.11, .35, .365, .015], [.05, .39, .41, 0], [.22, .4, .43, -.01], [.36, .36, .39, -.02], [.46, .27, .3, -.03], [.52, .12, .14, -.03]];
+  const hz = (x, y) => { let k = 0; while (k < HR.length - 2 && HR[k + 1][0] < y) k++; const a = HR[k], b = HR[k + 1], t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1), rx = lerp(a[1], b[1], t); return lerp(a[3], b[3], t) + lerp(a[2], b[2], t) * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2)); };
+  add(loft(HR, 44, null, true, true), skin, head);
+  const iris = PHY({ color: 0x3a2418, roughness: .25, clearcoat: 1 }), eyeW = PHY({ color: 0xFBF8F4, roughness: .35 }), lip = PHY({ color: 0xD0696F, roughness: .4, clearcoat: .3 });
   for (const s of [-1, 1]) {
-    add(sph(.09, .5, 1, .8), skin, head, [s * .42, -.05, -.02]);   // tai
-    const e = add(sph(.052, 1, 1.35, .5), dark, head, [s * .16, -.02, .395]); e.rotation.y = s * .22;
-    add(sph(.018), white, head, [s * .16 + .015, .01, .425]);
-    add(new THREE.TorusGeometry(.07, .011, 6, 12, Math.PI * .7), dark, head, [s * .165, .1, .4], [0, s * .2, Math.PI * .15 + (s > 0 ? 0 : 0)]).scale.set(1, .5, 1);
-    const bl = add(new THREE.CircleGeometry(.075, 18), new THREE.MeshBasicMaterial({ color: 0xFF8FA0, transparent: true, opacity: .32, depthWrite: false }), head, [s * .25, -.14, .385], [0, s * .5, 0]); bl.castShadow = false;
+    add(sph(.085, .45, 1, .75), skin, head, [s * .395, -.03, -.03]);   // tai
+    const ex = s * .165, ey = .0, ez = hz(ex, ey);
+    add(sph(.062, 1, .58, .3), eyeW, head, [ex, ey, ez - .004], [0, s * .3, 0]);
+    add(sph(.034, 1, 1, .4), iris, head, [ex, ey, ez + .008], [0, s * .3, 0]);
+    add(sph(.011), white, head, [ex + .012, ey + .012, ez + .022]);
+    add(new THREE.TorusGeometry(.064, .009, 6, 14, Math.PI * .8), dark, head, [ex, ey - .012, ez + .008], [0, s * .3, Math.PI * .1]).scale.set(1, .62, 1);   // mí trên
+    add(new THREE.TorusGeometry(.085, .011, 6, 14, Math.PI * .6), dark, head, [ex, ey + .075, hz(ex, .1) + .002], [0, s * .3, Math.PI * .2]).scale.set(1, .38, 1);   // lông mày
+    const bl = add(new THREE.CircleGeometry(.07, 18), new THREE.MeshBasicMaterial({ color: 0xFF8FA0, transparent: true, opacity: .22, depthWrite: false }), head, [s * .24, -.15, hz(s * .24, -.15) + .006], [0, s * .6, 0]); bl.castShadow = false;
   }
-  add(sph(.03, 1, .8, 1), PHY({ color: 0xE9B596, roughness: .6 }), head, [0, -.1, .44]);
-  add(new THREE.TorusGeometry(.055, .012, 6, 14, Math.PI * .8), PHY({ color: 0xC96A6A, roughness: .5 }), head, [0, -.19, .415], [0, 0, Math.PI * 1.1]);
+  add(sph(.034, .8, 1.6, 1), PHY({ color: 0xEDBD9C, roughness: .6 }), head, [0, -.13, hz(0, -.13) + .004]);
+  add(sph(.052, 1.25, .3, .45), lip, head, [0, -.268, hz(0, -.268) + .002]); add(sph(.046, 1.15, .36, .45), lip, head, [0, -.292, hz(0, -.292) + .001]);
   // tóc: mũ tóc + mái lệch + búi
-  { const capG = new THREE.SphereGeometry(.5, 40, 28, 0, Math.PI * 2, 0, Math.PI * .56); capG.scale(.97, 1.08, 1.02); add(capG, hairM, head, [0, .04, -.05], [-.28, 0, 0]);
-    add(sph(.4, 1.05, 1.0, .7), hairM, head, [0, -.08, -.2]);   // gáy
-    add(sph(.25, 1.2, .5, .45), hairM, head, [-.15, .36, .29], [.35, .25, .5]); add(sph(.2, 1.1, .5, .45), hairM, head, [.25, .34, .25], [.35, -.4, -.8]);
-    for (const s of [-1, 1]) add(sph(.08, .6, 2.0, 1), hairM, head, [s * .415, .0, .1], [0, 0, s * .08]);   // tóc mai
+  { // mũ tóc ôm theo đầu, đường chân tóc: mái lệch trước trán, vòng qua thái dương, sau tai xuống gáy
+    const ring = y => { let k = 0; while (k < HR.length - 2 && HR[k + 1][0] < y) k++; const a = HR[k], b = HR[k + 1], t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)]; };
+    const low = th => { const a = Math.abs(th); return a < 1.0 ? lerp(.2 + .09 * Math.sin(th * 1.6), .1, (a / 1.0) ** 2) : a < 1.35 ? lerp(.1, -.14, (a - 1) / .35) : a < 1.7 ? -.14 : lerp(-.14, -.26, Math.min(1, (a - 1.7) / .5)); };
+    const sg = 56, rw = 16, pos = [], uv = [], idx = [];
+    for (let r = 0; r <= rw; r++) for (let q = 0; q <= sg; q++) { const th = -Math.PI + q / sg * Math.PI * 2, v = r / rw, y = lerp(low(th), .52, v ** .85), [rx, rz, cz] = ring(y);
+      const off = (.03 + .035 * clamp((y + .1) / .4, 0, 1)) * (v < .12 ? .25 + .75 * v / .12 : 1), bk = Math.cos(th) < 0 ? 1 + .1 * -Math.cos(th) : 1;
+      pos.push((rx * 1.05 + off) * Math.sin(th), y + .05 * v, cz + (rz * 1.05 + off) * bk * Math.cos(th)); uv.push(q / sg * 2, v); }
+    for (let r = 0; r < rw; r++) for (let q = 0; q < sg; q++) { const a = r * (sg + 1) + q, b = a + sg + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const c = pos.length / 3; pos.push(0, .62, -.03); uv.push(1, 1); for (let q = 0; q < sg; q++) { const a = rw * (sg + 1) + q; idx.push(c, a + 1, a); }
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); hg.setIndex(idx); hg.computeVertexNormals();
+    hairM.side = DS; add(hg, hairM, head);
     if (home) { add(sph(.2, 1.1, .95, 1.1), hairM, head, [0, .6, -.16]); add(new THREE.TorusGeometry(.13, .045, 8, 20), PHY({ color: 0xF6E27A, roughness: .8 }), head, [0, .47, -.13], [Math.PI / 2 - .25, 0, 0]); }
     else { add(sph(.19, 1.15, 1, 1), hairM, head, [0, -.16, -.5]); add(new THREE.TorusGeometry(.1, .03, 8, 18), PHY({ color: 0x1b1b22, roughness: .6 }), head, [0, -.13, -.4], [.25, 0, 0]); } }
   const P = { torso, pelvis, neck, head };
@@ -270,7 +283,7 @@ export function makeSen(scene, o = {}) {
       placeBasis(torso, pel, sp, tF);
       placeBasis(pelvis, pel, UP.clone().lerp(sp, .35).normalize(), F);
       const hd = Q.head || [0, 0], hdir = sp.clone().applyAxisAngle(Sd, -hd[0]).applyAxisAngle(UP, hd[1]);
-      const neckB = chest.clone().addScaledVector(sp, .06).addScaledVector(tF, -.03), headC = neckB.clone().addScaledVector(hdir, .68);
+      const neckB = chest.clone().addScaledVector(sp, .06).addScaledVector(tF, -.03), headC = neckB.clone().addScaledVector(hdir, .8);
       placeSeg(neck, neckB, neckB.clone().addScaledVector(hdir, .3)); placeBasis(head, headC, hdir, tF.clone().applyAxisAngle(UP, hd[1]));
       arms.forEach((A, i) => {
         const hq = Q.hands[i], shp = chest.clone().addScaledVector(sp, -.47).addScaledVector(sSide, A.side * .5);
