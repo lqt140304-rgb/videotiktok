@@ -1,0 +1,7 @@
+node_modules/
+frames/
+cache/
+build/*.wav
+build/*.npy
+out/*.png
+*.log
