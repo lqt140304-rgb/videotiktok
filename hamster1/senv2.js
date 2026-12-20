@@ -18,7 +18,13 @@ export function makeSen() {
   const G = () => new THREE.Group();
   const holdR = G(), holdL = G(), bagG = G(); root.add(holdR, holdL, bagG);
   const props = {};
-  props.bag = G(); { const bagM = new THREE.MeshPhysicalMaterial({ color: 0xC98B5E, roughness: .55, clearcoat: .3 }); const bg = new THREE.Mesh(roundBox(.26, .22, .09, .03), bagM); bg.castShadow = true; props.bag.add(bg); const strap = new THREE.Mesh(new THREE.TorusGeometry(.26, .01, 6, 40, Math.PI * 1.1), bagM); strap.position.y = .14; props.bag.add(strap); bagG.add(props.bag); }
+  // túi đeo vai: gắn vào thân (torso) của bộ đồ công sở, quai vắt qua vai trái, túi nằm sát hông (đơn vị mô hình)
+  props.bag = G(); { const bagM = new THREE.MeshPhysicalMaterial({ color: 0xC98B5E, roughness: .55, clearcoat: .3 }), x = -.78;
+    const bg = new THREE.Mesh(roundBox(1.1, .9, .34, .12), bagM); bg.position.set(x, .05, .02); bg.rotation.y = Math.PI / 2; props.bag.add(bg);
+    const flap = new THREE.Mesh(roundBox(1.12, .36, .06, .03), new THREE.MeshPhysicalMaterial({ color: 0xB37748, roughness: .5, clearcoat: .3 })); flap.position.set(x - .19, .34, .02); flap.rotation.y = Math.PI / 2; props.bag.add(flap);
+    const pts = [[x + .02, .48, .42], [-.66, 1.3, .38], [-.5, 2.0, .3], [-.42, 2.33, .02], [-.5, 2.0, -.32], [-.66, 1.3, -.38], [x + .02, .48, -.38]].map(q => V(...q));
+    props.bag.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .045, 8), bagM));
+    rigs.office.parts.torso.add(props.bag); }
   props.phone = G(); { const ph = new THREE.Mesh(roundBox(.07, .145, .009, .008), new THREE.MeshPhysicalMaterial({ color: 0x8FB7E8, roughness: .3, clearcoat: 1 })); props.phone.add(ph); const scr = new THREE.Mesh(new THREE.PlaneGeometry(.06, .13), new THREE.MeshBasicMaterial({ color: 0xEAF6FF })); scr.position.z = .005; props.phone.add(scr); holdR.add(props.phone); }
   props.mug = G(); { const mg = new THREE.Mesh(new THREE.CylinderGeometry(.04, .036, .09, 24), new THREE.MeshPhysicalMaterial({ color: 0xFFF2D8, roughness: .3, clearcoat: .8 })); props.mug.add(mg); const cof = new THREE.Mesh(new THREE.CircleGeometry(.036, 20), std(0x5a3420, { roughness: .2 })); cof.rotation.x = -Math.PI / 2; cof.position.y = .04; props.mug.add(cof); holdL.add(props.mug); }
   props.bandaid = new THREE.Mesh(roundBox(.06, .02, .004, .002), std(0xE8B48A, { roughness: .7 })); holdL.add(props.bandaid);
@@ -27,6 +33,14 @@ export function makeSen() {
   props.tissue = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), std(0xffffff, { roughness: 1 })); props.tissue.scale.set(1, .8, 1.2); holdR.add(props.tissue);
   props.carrier = G(); { const cm = new THREE.MeshPhysicalMaterial({ color: 0xF4A9B8, roughness: .5, clearcoat: .4 }); const c = new THREE.Mesh(roundBox(.3, .34, .22, .06), cm); c.castShadow = true; c.position.y = -.2; props.carrier.add(c); const hd = new THREE.Mesh(new THREE.TorusGeometry(.06, .012, 8, 20, Math.PI), cm); hd.position.y = -.03; props.carrier.add(hd); holdL.add(props.carrier); }
   for (const k in props) props[k].visible = false;
+  // dép đi trong nhà: đế phẳng hình bàn chân + quai vải trùm nửa trước, hở gót thấy bàn chân
+  for (const R of Object.values(rigs)) for (const L of R.legs) {
+    const skin = L.ankle.material, up = new THREE.SphereGeometry(1, 32, 14, 0, Math.PI, 0, Math.PI / 2); up.scale(.25, .2, .5); up.translate(0, -.1, -.02);
+    L.foot.geometry.dispose(); L.foot.geometry = up; L.foot.material = L.foot.material.clone(); L.foot.material.side = THREE.DoubleSide;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1, .07, 8, 24, Math.PI), L.foot.material); rim.scale.set(.25, .2, 1); rim.rotation.set(0, 0, 0); rim.position.set(0, -.1, -.02); L.foot.add(rim);
+    const ft = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), skin); ft.scale.set(.17, .1, .44); ft.position.set(0, -.04, -.04); L.foot.add(ft);
+    const so = new THREE.CylinderGeometry(1, 1, 1, 40); so.scale(.24, .07, .56); L.sole.geometry.dispose(); L.sole.geometry = so;
+  }
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
   // FK kiểu sen.js cũ: [vai x, y, z, khuỷu x, cổ tay] -> vị trí cổ tay (đơn vị mô hình, so với vai)
@@ -82,7 +96,6 @@ export function makeSen() {
         const m = A.hand.matrixWorld, pos = V(0, .24, .1).applyMatrix4(m), q = new THREE.Quaternion(); A.hand.getWorldQuaternion(q);
         grp.position.copy(root.worldToLocal(pos)); grp.quaternion.copy(root.quaternion.clone().invert().multiply(q)); grp.scale.setScalar(hs / (o.scale ?? 1));
       }
-      bagG.position.set(-.6, py + .9, pz + .1); bagG.rotation.set(0, Math.PI / 2, -.1); bagG.scale.setScalar(hs);
       root.updateMatrixWorld(true);
     },
     handPos(k, out = new THREE.Vector3()) { return (k === 'L' ? holdL : holdR).getWorldPosition(out); }
