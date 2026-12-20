@@ -53,6 +53,7 @@ export function makeSen() {
     const brow = new THREE.Mesh(new THREE.CapsuleGeometry(.005, .03, 4, 8), lineM); brow.rotation.z = Math.PI / 2; brow.position.set(s * .075, .06, .0); brow.name = 'brow' + s; face.add(brow);
     const bl = new THREE.Mesh(new THREE.CircleGeometry(.032, 20), blushM); bl.position.set(s * .115, -.05, -.02); bl.rotation.y = s * .55; bl.scale.set(1.2, .7, 1); face.add(bl);
   }
+  const darkC = []; for (const s of [-1, 1]) { const dc = new THREE.Mesh(new THREE.TorusGeometry(.024, .006, 6, 14, Math.PI * .8), new THREE.MeshBasicMaterial({ color: 0x9b7f9a, transparent: true, opacity: .55 })); dc.position.set(s * .075, -.022, .012); dc.rotation.z = Math.PI * 1.1; dc.visible = false; face.add(dc); darkC.push(dc); }
   const nose = sph(.009, skinM, 10, 8); nose.position.set(0, -.04, .02); face.add(nose);
   const smile = new THREE.Mesh(new THREE.TorusGeometry(.022, .005, 6, 14, Math.PI), lineM); smile.rotation.z = Math.PI; smile.position.set(0, -.07, .0); face.add(smile);
   const mouthO = new THREE.Mesh(new THREE.SphereGeometry(.022, 14, 10), mouthM); mouthO.scale.set(1, 1.2, .4); mouthO.position.set(0, -.08, -.005); face.add(mouthO);
@@ -94,6 +95,7 @@ export function makeSen() {
   props.seed = sph(.012, new THREE.MeshStandardMaterial({ color: 0x2b2420, roughness: .5 }), 10, 8); props.seed.scale.set(1, .6, 1.8); props.seed.position.set(0, -.06, .02); arms.R.hand.add(props.seed);
   props.note = new THREE.Mesh(new THREE.PlaneGeometry(.07, .07), new THREE.MeshStandardMaterial({ color: 0xFFE96B, roughness: .8, side: THREE.DoubleSide })); props.note.position.set(0, -.06, .05); arms.R.hand.add(props.note);
   props.tissue = sph(.03, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 10, 8); props.tissue.scale.set(1, .8, 1.2); props.tissue.position.set(0, -.065, .02); arms.R.hand.add(props.tissue);
+  props.carrier = G(); { const cm = new THREE.MeshPhysicalMaterial({ color: 0xF4A9B8, roughness: .5, clearcoat: .4 }); const c = new THREE.Mesh(roundBox(.26, .32, .2, .06), cm); c.castShadow = true; props.carrier.add(c); const bub = new THREE.Mesh(new THREE.SphereGeometry(.09, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xDDF2FF, roughness: .05, transparent: true, opacity: .4, clearcoat: 1 })); bub.rotation.x = Math.PI / 2; bub.position.set(0, .02, .1); props.carrier.add(bub); const hd = new THREE.Mesh(new THREE.TorusGeometry(.06, .012, 8, 20, Math.PI), cm); hd.position.y = .16; props.carrier.add(hd); props.carrier.position.set(0, -.2, .02); arms.L.hand.add(props.carrier); }
   Object.values(props).forEach(p => { if (p && p.isObject3D) p.visible = false; });
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   const setArm = (a, p) => { a.sh.rotation.set(p[0] || 0, p[1] || 0, p[2] || 0); a.el.rotation.set(p[3] || 0, 0, 0); a.hand.rotation.set(p[4] || 0, 0, 0); };
@@ -128,10 +130,21 @@ export function makeSen() {
       smile.visible = ex === 'smile' || ex === 'happy'; mouthO.visible = ex === 'open' || ex === 'shock' || ex === 'pain'; wavy.visible = ex === 'worried' || ex === 'sleepy';
       mouthO.scale.set(ex === 'pain' ? 1.3 : 1, ex === 'shock' ? 1.6 : (ex === 'pain' ? .7 : 1.1 + Math.sin(t * 18) * .25 * (o.talk || 0)), .4);
       face.children.forEach(c => { if (c.name.startsWith('brow')) { const s = c.name === 'brow1' ? 1 : -1; c.rotation.z = Math.PI / 2 + s * ({ worried: -.35, shock: -.2, pain: -.4, sleepy: -.25, angry: .4 }[ex] || 0); c.position.y = .06 + (ex === 'shock' ? .012 : 0); } });
+      darkC.forEach(d => d.visible = !!o.tired);
       const P = o.props || {}; for (const k in props) if (props[k] && props[k].isObject3D) props[k].visible = !!P[k];
       root.updateMatrixWorld(true);
-    }
+      if (o.ikL || o.ikR) { for (const [k, tg] of [['L', o.ikL], ['R', o.ikR]]) if (tg) ik(arms[k], tg, o['wrist' + k] || 0); root.updateMatrixWorld(true); }
+    },
+    handPos(k, out = new THREE.Vector3()) { return arms[k].hand.getWorldPosition(out); }
   };
+}
+const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), DOWN = new THREE.Vector3(0, -1, 0), AX = new THREE.Vector3(1, 0, 0);
+function ik(a, target, wrist) {
+  const A = .2, Bl = .19, par = a.sh.parent; _v.copy(target); par.worldToLocal(_v); _v.sub(a.sh.position);
+  const d = clamp(_v.length(), .05, A + Bl - .002), dir = _v.normalize();
+  const bend = Math.PI - Math.acos(clamp((A * A + Bl * Bl - d * d) / (2 * A * Bl), -1, 1)), al = Math.acos(clamp((A * A + d * d - Bl * Bl) / (2 * A * d), -1, 1));
+  _q.setFromUnitVectors(DOWN, dir); _q2.setFromAxisAngle(AX, al); a.sh.quaternion.copy(_q).multiply(_q2);
+  a.el.rotation.set(-bend, 0, 0); a.hand.rotation.set(wrist, 0, 0);
 }
 export function roundBox(w, h, d, r, seg = 4) {
   const shape = new THREE.Shape(), x = -w / 2 + r, y = -h / 2 + r, W = w - 2 * r, Hh = h - 2 * r;

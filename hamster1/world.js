@@ -152,10 +152,10 @@ function wallWithHoles(w, h, holes, m, thick = .14) {
 }
 // ================= LỒNG CHUỘT =================
 function cage(parent) {
-  const g = G(parent), W = .64, D = .42, Hb = .12, Hc = .3, bed = .035, sp = .014;
+  const g = G(parent), W = .64, D = .42, Hb = .075, Hc = .3, bed = .045, sp = .014;
   // khay đáy nhựa bo tròn
   mesh(rb(W, Hb, D, .025), M.plastic, 0, Hb / 2, 0, g);
-  const bedding = mesh(new THREE.BoxGeometry(W - .02, .01, D - .02), M.bed, 0, bed, 0, g);
+  const bedding = mesh(new THREE.BoxGeometry(W - .02, .01, D - .02), M.bed, 0, bed - .004, 0, g);
   // giấy vụn rời: instanced
   const stripGeo = (() => { const g = new THREE.PlaneGeometry(.022, .0035, 6, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(x * 220) * .0018 + x * x * 6); } g.rotateX(-Math.PI / 2); g.computeVertexNormals(); return g; })();
   const shredM = new THREE.MeshStandardMaterial({ roughness: 1, color: 0xffffff, side: THREE.DoubleSide, bumpMap: tex(noiseCanvas(64, .4), [1, 1], false), bumpScale: .4 });
@@ -167,14 +167,17 @@ function cage(parent) {
   const bars = [], y0 = Hb - .005, bh = Hc;
   for (let x = -W / 2 + .01; x <= W / 2 - .01; x += sp) bars.push([x, -D / 2 + .005], [x, D / 2 - .005]);
   for (let z = -D / 2 + .01 + sp; z <= D / 2 - .01 - sp * .5; z += sp) bars.push([-W / 2 + .005, z], [W / 2 - .005, z]);
-  const barI = new THREE.InstancedMesh(new THREE.CylinderGeometry(.0012, .0012, bh, 6), M.metal, bars.length);
+  const barMat = M.metal.clone(); barMat.transparent = true;
+  barMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n float dd = length(vViewPosition); gl_FragColor.a *= clamp((dd - .06) / .5, .12, 1.0);'); };
+  M.barMat = barMat;
+  const barI = new THREE.InstancedMesh(new THREE.CylinderGeometry(.0012, .0012, bh, 6), barMat, bars.length);
   bars.forEach(([x, z], i) => { dm.position.set(x, y0 + bh / 2, z); dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); barI.setMatrixAt(i, dm.matrix); });
   barI.castShadow = true; g.add(barI);
   // thanh ngang + mái lưới
   for (const yy of [y0 + .005, y0 + bh * .5, y0 + bh]) { for (const s of [-1, 1]) { mesh(new THREE.CylinderGeometry(.0022, .0022, W, 6), M.metal, 0, yy, s * (D / 2 - .005), g).rotation.z = Math.PI / 2; mesh(new THREE.CylinderGeometry(.0022, .0022, D, 6), M.metal, s * (W / 2 - .005), yy, 0, g).rotation.x = Math.PI / 2; } }
   const top = [], topY = y0 + bh;
   for (let x = -W / 2 + .01; x <= W / 2 - .01; x += sp) top.push(x);
-  const topI = new THREE.InstancedMesh(new THREE.CylinderGeometry(.0012, .0012, D - .01, 6), M.metal, top.length);
+  const topI = new THREE.InstancedMesh(new THREE.CylinderGeometry(.0012, .0012, D - .01, 6), barMat, top.length);
   top.forEach((x, i) => { dm.position.set(x, topY, 0); dm.rotation.set(Math.PI / 2, 0, 0); dm.updateMatrix(); topI.setMatrixAt(i, dm.matrix); }); g.add(topI);
   for (let z = -D / 2 + .05; z < D / 2; z += .08) mesh(new THREE.CylinderGeometry(.0016, .0016, W - .01, 6), M.metal, 0, topY + .001, z, g).rotation.z = Math.PI / 2;
   // tay cầm + chốt cửa trên nóc
@@ -199,12 +202,12 @@ function cage(parent) {
   const apple = G(hoard, .01, .006, .035); { const ap = mesh(new THREE.CylinderGeometry(.025, .025, .006, 24, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0xF3E3B5, roughness: .6 }), 0, 0, 0, apple); const skin = mesh(new THREE.TorusGeometry(.025, .003, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0xC0392B, roughness: .5 }), 0, 0, 0, apple); skin.rotation.x = Math.PI / 2; apple.rotation.z = .1; }
   const appleRot = G(hoard, .01, .006, .035); { mesh(new THREE.CylinderGeometry(.025, .025, .006, 24, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x9C8A4A, roughness: .9 }), 0, 0, 0, appleRot); const sk = mesh(new THREE.TorusGeometry(.025, .003, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x6E2A22, roughness: .9 }), 0, 0, 0, appleRot); sk.rotation.x = Math.PI / 2; appleRot.visible = false; }
   // ổ giấy ngủ (ngoài nhà, góc trước trái)
-  const nest = G(g, -.2, bed, .11);
+  const nest = G(g, .2, bed, .1);
   const nestI = new THREE.InstancedMesh(stripGeo, shredM, 600);
   for (let i = 0; i < 600; i++) { const a = R() * 6.3, rr = .04 + R() * .05; dm.position.set(Math.cos(a) * rr, R() * .04 * (rr / .09), Math.sin(a) * rr * .8); dm.rotation.set((R() - .5) * 2, a + 1.57 + (R() - .5), (R() - .5) * 1.5); dm.scale.set(.6 + R(), 1, 1); dm.updateMatrix(); nestI.setMatrixAt(i, dm.matrix); nestI.setColorAt(i, col.set(R() < .5 ? 0xFFF9F0 : 0xF0E2C8)); }
   nestI.castShadow = nestI.receiveShadow = true; nest.add(nestI);
   // BÁNH XE nhựa trong
-  const wheelG = G(g, .19, bed, -.1), WR = .105;
+  const wheelG = G(g, .04, bed, -.11), WR = .105;
   mesh(new THREE.BoxGeometry(.08, .01, .06), M.plastic, 0, .005, -.04, wheelG);
   const post = mesh(new THREE.CylinderGeometry(.008, .01, WR + .02, 12), M.plastic, 0, (WR + .02) / 2, -.06, wheelG);
   const wheel = G(wheelG, 0, WR + .02, 0); wheel.rotation.y = 0;
@@ -215,7 +218,7 @@ function cage(parent) {
   for (let i = 0; i < 6; i++) { const sp2 = mesh(new THREE.BoxGeometry(WR * 2, .006, .003), new THREE.MeshPhysicalMaterial({ color: 0x8FC6EE, roughness: .2, transparent: true, opacity: .6 }), 0, 0, -.044, wheelSpin); sp2.rotation.z = i / 6 * Math.PI; }
   mesh(new THREE.CylinderGeometry(.012, .012, .02, 16), M.plastic, 0, 0, -.05, wheelSpin).rotation.x = Math.PI / 2;
   // BÁT GỐM + hạt
-  const bowl = G(g, .05, bed, .09);
+  const bowl = G(g, -.03, bed, .1);
   const bp = []; for (let i = 0; i <= 12; i++) { const u = i / 12; bp.push(new THREE.Vector2(.045 + .012 * Math.sin(u * 1.4) + (u > .9 ? .002 : 0), u * .03)); } bp.push(new THREE.Vector2(.04, .03), new THREE.Vector2(.036, .008), new THREE.Vector2(.001, .008));
   const bowlM = mesh(new THREE.LatheGeometry(bp, 40), M.bowl, 0, 0, 0, bowl);
   const bowlSeeds = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), sunflower, 70);
@@ -231,14 +234,14 @@ function cage(parent) {
   mesh(new THREE.CylinderGeometry(.023, .023, .02, 24), M.plastic, 0, .34, 0, bottle);
   const spout = mesh(new THREE.CylinderGeometry(.003, .004, .07, 10), M.metal, 0, .19, .025, bottle); spout.rotation.x = .6;
   // cành gỗ gặm (mở màn tập sau)
-  const stick = G(g, .22, bed + .006, .14); { const st = mesh(new THREE.CylinderGeometry(.007, .008, .09, 10), M.house, 0, 0, 0, stick); st.rotation.z = Math.PI / 2; st.rotation.y = .5; const bite = mesh(new THREE.SphereGeometry(.007, 8, 6), new THREE.MeshStandardMaterial({ color: 0xF2DAB0 }), .04, .002, -.02, stick); }
+  const stick = G(g, .22, bed + .006, -.14); { const st = mesh(new THREE.CylinderGeometry(.007, .008, .09, 10), M.house, 0, 0, 0, stick); st.rotation.z = Math.PI / 2; st.rotation.y = .5; const bite = mesh(new THREE.SphereGeometry(.007, 8, 6), new THREE.MeshStandardMaterial({ color: 0xF2DAB0 }), .04, .002, -.02, stick); }
   // lát dưa leo
   const cuc = G(g, .1, bed + .004, -.02); { const cc = cv(256, 256, (q, W, H) => { q.fillStyle = '#2E6B2E'; q.beginPath(); q.arc(128, 128, 128, 0, 7); q.fill(); q.fillStyle = '#9BCB6A'; q.beginPath(); q.arc(128, 128, 116, 0, 7); q.fill(); q.fillStyle = '#D9EFB0'; q.beginPath(); q.arc(128, 128, 98, 0, 7); q.fill(); q.fillStyle = '#C3E08F'; q.beginPath(); q.arc(128, 128, 52, 0, 7); q.fill(); q.fillStyle = '#F5FBE6'; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; q.beginPath(); q.ellipse(128 + Math.cos(a) * 40, 128 + Math.sin(a) * 40, 6, 11, a, 0, 7); q.fill(); } speckle(q, W, H, 800, .1, '40,80,20'); });
     const top = new THREE.MeshPhysicalMaterial({ map: tex(cc), roughness: .25, clearcoat: .7 }), side = new THREE.MeshStandardMaterial({ color: 0x2E6B2E, roughness: .5 });
-    mesh(new THREE.CylinderGeometry(.045, .045, .008, 40), [side, top, top], 0, .004, 0, cuc); }
+    mesh(new THREE.CylinderGeometry(.052, .052, .01, 40), [side, top, top], 0, .005, 0, cuc); }
   cuc.visible = false;
   // tờ giấy nhớ trên nóc
-  const note = mesh(new THREE.PlaneGeometry(.11, .11), new THREE.MeshStandardMaterial({ map: tex(label('1 bên má\nphồng mãi\n→ đi thú y', 256, 256, { bg: '#FFE96B', fg: '#5a3a1a', font: '800 48px "Baloo 2", sans-serif', lh: .22 })), roughness: .8, side: THREE.DoubleSide }), .12, topY + .004, .08, g);
+  const note = mesh(new THREE.PlaneGeometry(.065, .065), new THREE.MeshStandardMaterial({ map: tex(label('1 bên má\nphồng mãi\n→ đi thú y', 256, 256, { bg: '#FFE96B', fg: '#5a3a1a', font: '800 48px "Baloo 2", sans-serif', lh: .22 })), roughness: .8, side: THREE.DoubleSide }), .2, topY + .004, -.12, g);
   note.rotation.x = -Math.PI / 2; note.rotation.z = .12; note.visible = false;
   // bảng "Kiểm kê" vẽ tay dựng trong kho
   return shadowy(g) && { g, house, roof, hoard, piles, apple, appleRot, nest, wheel: wheelSpin, wheelG, bowl, cucumber: cuc, note, stick, W, D, bed, topY, bars: barI };
