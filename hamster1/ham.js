@@ -189,7 +189,7 @@ export function makeHamster() {
       head.rotation.set(lk[1] + stand * .7 + curl * .45 + Math.sin(ph * 2) * .04 * w, lk[0] + Math.sin(t * .7) * .04, lk[2] + Math.sin(t * .9) * .02);
       head.position.set(H.head.c[0] - BC[0], H.head.c[1] - BC[1] - curl * .12, H.head.c[2] - BC[2] - curl * .05);
       for (const [k, s] of [['L', -1], ['R', 1]]) {
-        const ch = clamp(o['cheek' + k] ?? 0, 0, 1.2), cb = b['cheek' + k];
+        const ch = clamp(.5 + (o['cheek' + k] ?? 0) * .7, 0, 1.25), cb = b['cheek' + k]; // má luôn phúng phính, nhét hạt thì phồng thêm
         cb.scale.set(1 + ch * 1.15, 1 + ch * .85, 1 + ch * .95); cb.position.set(s * H.cheek.bone[0] - HJ[0] + s * ch * .05, H.cheek.bone[1] - HJ[1] - ch * .06, H.cheek.bone[2] - HJ[2] - ch * .05);
         const tw = hash(Math.floor(t * 1.3) + (s + 1) * 9) > .85 ? Math.sin(t * 30) * .12 : 0;
         b['ear' + k].rotation.set(-(o.ear || 0) * .5 + puff * .3, 0, s * (tw + curl * .3 - puff * .2));
