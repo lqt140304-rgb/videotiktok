@@ -137,14 +137,14 @@ export function makeHamster() {
   // tay trước dùng CHUNG lớp lông shell của thân (giống hệt chân sau): lông kem trắng, đế hồng trụi lông ở dưới
   function furGeo(g, pink) {
     const p = g.attributes.position, n = g.attributes.normal, N = p.count, col = new Float32Array(N * 3), fl = new Float32Array(N), c = new THREE.Color();
-    for (let i = 0; i < N; i++) { const pk = pink(p.getX(i), p.getY(i), p.getZ(i)); c.copy(WHITE).lerp(CREAM, .25).lerp(PINK, pk * .85); col.set([c.r, c.g, c.b], i * 3); fl[i] = clamp(.75 - .7 * pk, .12, 1); }
+    for (let i = 0; i < N; i++) { const pk = pink(p.getX(i), p.getY(i), p.getZ(i)); c.copy(WHITE).lerp(CREAM, .25).lerp(PINK, pk * .85); col.set([c.r, c.g, c.b], i * 3); fl[i] = clamp(.4 - .35 * pk, .12, 1); }
     g.setAttribute('restPos', p.clone()); g.setAttribute('restN', n.clone()); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('furLen', new THREE.BufferAttribute(fl, 1)); return g;
   }
   const shellGroup = (g, parent) => { const o = new THREE.Group(); for (let i = 0; i <= SHELLS; i++) { const m = new THREE.Mesh(g, shellMats[i]); m.castShadow = i === 0; m.receiveShadow = true; o.add(m); } parent.add(o); return o; };
   // tay trước = ĐÚNG khối chân sau (capsule thuôn .14 -> .10 như H.hind, lông shell + đế hồng), trục -y từ vai xuống bàn chân
-  const LL = .3;
+  const LL = .15;
   function limbGeo() {
-    const ra = H.hind.ra * .9, rb = H.hind.rb, pts = [];
+    const ra = .07, rb = .055, pts = [];
     for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i / 10 * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * rb + 1e-4, -LL + Math.sin(a) * rb)); }
     for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * ra + 1e-4, Math.sin(a) * ra)); }
     const g = new THREE.LatheGeometry(pts, 24); g.computeVertexNormals();
@@ -163,7 +163,7 @@ export function makeHamster() {
   const BC0 = H.body.c, bl = (x, y, z) => new THREE.Vector3(x - BC0[0], y - BC0[1], z - BC0[2]);
   for (const [k, s] of [['L', -1], ['R', 1]]) {
     const { fore, hand } = mkLimb();
-    paws[k] = { fore, hand, S: bl(s * .22, .26, .5), SM: bl(s * .2, .4, .82), SC: bl(s * .2, .3, .72), R: bl(s * .24, .07, .72), M: bl(s * .13, .5, 1.07), C: bl(-s * .03, .22, .93), Cu: bl(s * .18, .12, .66) };
+    paws[k] = { fore, hand, S: bl(s * .2, .17, .56), SM: bl(s * .19, .22, .6), SC: bl(s * .17, .19, .58), R: bl(s * .22, .045, .68), M: bl(s * .16, .2, .76), C: bl(s * .08, .14, .73), Cu: bl(s * .19, .1, .64) };
   }
   // đồ cầm tay: gắn ở giữa hai bàn tay
   const hold = new THREE.Group(); inner.add(hold);
@@ -218,7 +218,7 @@ export function makeHamster() {
       pouches.forEach((p, i) => { p.visible = !!o.xray; if (o.xray) p.children[0].material.opacity = .45 * o.xray; });
       // đồ cầm: đặt ở trước ngực, nâng lên theo tay
       const pr = Math.max(o.pawL ?? o.paw ?? 0, o.pawR ?? o.paw ?? 0);
-      hold.position.set(0, lerp(.38, .62, pr), lerp(.92, 1.02, pr)); hold.rotation.set(0, 0, 0);
+      hold.position.set(0, lerp(.16, .26, pr), lerp(.8, .84, pr)); hold.rotation.set(0, 0, 0);
       shadow.position.z = -stand * .2; shadow.scale.set(.8, lerp(.98, .6, stand), 1);
       root.updateMatrixWorld(true);
     },
