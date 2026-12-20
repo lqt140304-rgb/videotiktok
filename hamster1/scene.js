@@ -67,7 +67,7 @@ function placeCage(p, r) { C.g.position.copy(p); C.g.rotation.set(0, r, 0); cage
 const CW = (x, y, z) => C.g.localToWorld(V3(x, y, z));
 function H(t, o) { const p = CW(o.lx || 0, BED + (o.ly || 0), o.lz || 0); ham.animate(t, { ...o, x: p.x, y: p.y, z: p.z, h: cageRot + (o.lh || 0) }); return p; }
 const hamHead = () => ham.head.getWorldPosition(V3(0, 0, 0));
-function S(t, o) { const p = o.world ? V3(o.x, 0, o.z) : CW(o.lx || 0, 0, o.lz || 0); sen.root.visible = true; sen.animate(t, { ...o, x: p.x, y: 0, z: p.z, h: o.world ? o.h : cageRot + (o.lh || 0) }); return p; }
+function S(t, o) { const p = o.world ? V3(o.x, 0, o.z) : CW(o.lx || 0, 0, o.lz || 0); sen.animate(t, { ...o, x: p.x, y: 0, z: p.z, h: o.world ? o.h : cageRot + (o.lh || 0) }); sen.root.visible = false; return p; } // Sen chỉ còn giọng ngoài khung
 const senHead = () => sen.head.getWorldPosition(V3(0, 0, 0));
 // ---------- camera ----------
 const P = (a, b, u) => a.clone().lerp(b, u);
@@ -128,29 +128,34 @@ const SHOTS = {
     world.clock.set(5, 35);
     return { preset: 'dusk', cam: { p, l, f: lerp(62, 40, k) }, focus: V3(.4, .4, -1.4), rad: 3.2 };
   } },
-  s02: { size: 'TC', move: 'trượt ngang qua vai Sen', run(t, lt, u) {
+  s02: { size: 'TC', move: 'trượt theo bước chân (góc nhìn Sen) đi vào', run(t, lt, u) {
     const walkT = clamp(lt / 2.4), a = V3(1.55, 0, .25), b = V3(.62, 0, -1.0), p = P(a, b, eio(walkT));
     const hdg = Math.atan2(b.x - a.x, b.z - a.z), bend = ss(2.2, 2.9, lt) * .55;
     const ex = t > W_('s02', 0, 'con', 1) ? 'shock' : 'open';
     S(t, { world: 1, x: p.x, z: p.z, h: hdg, walk: (1 - ss(.85, 1, walkT)) * 1, ph: lt * 8, bend, expr: ex, props: { bag: 1 }, look: [0, bend * .3, 0] });
     H(t, { lx: 0, lz: .02, stand: .9, cheekL: 1, cheekR: 1, look: [.3, -.2, 0] });
     const fwd = V3(Math.sin(hdg), 0, Math.cos(hdg)), right = V3(Math.cos(hdg), 0, -Math.sin(hdg));
-    const cp = P(V3(3.1, 1.6, 1.0), V3(2.35, 1.42, .15), eio(u));
-    return { preset: 'dusk', cam: { p: cp.add(shake(t, .006)), l: P(p.clone().setY(.8), V3(.5, .6, -1.45), .35 + .4 * eio(u)), f: 46 }, focus: V3(.8, .5, -1.2), rad: 2.5 };
+    // góc nhìn của Sen: bước từ cửa vào, nhún theo bước chân, cuối cùng cúi xuống nhìn lồng
+    const wk = eio(walkT), bob = Math.abs(Math.sin(lt * 8)) * .025 * (1 - ss(.85, 1, walkT));
+    const cp = P(V3(1.75, 1.45, .55), V3(.95, 1.0, -.95), wk).add(V3(0, bob - ss(2.2, 2.9, lt) * .12, 0));
+    return { preset: 'dusk', cam: { p: cp.add(shake(t, .004)), l: P(V3(.2, .7, -1.6), V3(.45, .58, -1.52), wk), f: lerp(50, 44, wk) }, focus: V3(.6, .5, -1.4), rad: 2.5 };
   } },
   s03: { size: 'TrC', move: 'đẩy vào (góc thấp trong lồng)', run(t, lt, u) {
     S(t, { lx: .02, lz: .62, lh: Math.PI, crouch: .9, bend: .45, expr: 'worried', look: [0, -.3, 0] });
     H(t, { lx: 0, lz: .03, lh: 0, stand: .5 * ss(0, .6, lt), cheekL: 1, cheekR: 1, look: [0, -.45, 0], ear: t > W_('s03', 0, 'lại') ? .4 : 0 });
-    const k = eio(u), p = CW(lerp(.26, .24, k), BED + lerp(.06, .08, k), lerp(-.19, -.15, k)), l = P(hamHead(), senHead(), .5);
+    const k = eio(u), p = CW(lerp(.27, .22, k), BED + lerp(.05, .065, k), lerp(-.03, -.01, k)), l = P(hamHead(), CW(-.3, BED + .3, .9), .06).add(V3(0, .01, 0));
     return { preset: 'dusk', cam: { p, l, f: lerp(88, 80, k) }, focus: CW(0, .3, .2), rad: 1.2, dof: 1 };
   } },
-  s04: { size: 'TC', move: 'lia theo Sen chạy', run(t, lt, u) {
+  s04: { size: 'TC', move: 'lia nhanh khắp phòng (Sen lục tung ngoài khung)', run(t, lt, u) {
     const path = [V3(.75, 0, -.95), V3(-.4, 0, -.2), V3(-2.3, 0, .45), V3(-1.2, 0, 1.2), V3(.4, 0, .9), V3(1.3, 0, .1)];
     const curve = new THREE.CatmullRomCurve3(path), uu = clamp(lt / (SCN.s04.end - SCN.s04.start - .1)), p = curve.getPoint(uu), tg = curve.getTangent(uu);
     const stop = win(uu, .36, .46, .05); // dừng lấy balo
     S(t, { world: 1, x: p.x, z: p.z, h: Math.atan2(tg.x, tg.z), walk: 1.25 * (1 - stop), ph: lt * 11, expr: 'shock', props: { phone: 1, carrier: uu > .42 }, armR: [-1.1, .2, .15, -1.3, 0], tired: 0 });
     const hp = H(t, { lx: 0, lz: .02, stand: .9, cheekL: 1, cheekR: 1, look: [clamp(Math.atan2(p.x - .45, p.z + 1.75) * .6, -.9, .9), -.1, 0] });
-    const cp = V3(lerp(2.7, 2.3, u), 1.55, lerp(2.5, 2.7, u)), look = P(V3(.45, .62, -1.5), p.clone().setY(.75), .75);
+    ov('pop', W_('s04', 0, 'balo'), W_('s04', 0, 'điện') - .1, t, '🎒 Balo đâu?!');
+    ov('pop', W_('s04', 0, 'điện'), W_('s04', 0, 'thôi') - .1, t, '📱 Tra mạng gấp!');
+    ov('pop', W_('s04', 0, 'thôi'), SCN.s04.end + .1, t, '🚑 Đi bác sĩ!!');
+    const cp = V3(lerp(2.7, 2.3, u), 1.55, lerp(2.5, 2.7, u)), look = P(V3(.45, .62, -1.5), p.clone().setY(.75), .75).add(shake(t * 3, .05));
     return { preset: 'dusk', cam: { p: cp, l: look, f: 52 }, focus: V3(1.4, .5, 0), rad: 3.8 };
   } },
   s05: { size: 'TrC', move: 'bay vòng nửa vòng quanh Bánh Bao', run(t, lt, u) {
@@ -164,15 +169,15 @@ const SHOTS = {
     const p = V3(c.x + Math.sin(a) * r, c.y + .12 + Math.sin(u * 3) * .02, c.z + Math.cos(a) * r);
     return { preset: 'dusk', cam: { p, l: c.clone().add(V3(0, .01, 0)), f: 34 }, focus: c, rad: 1.4 };
   } },
-  s06: { size: 'TC→TrC', move: 'đẩy vào Sen ngồi bệt', run(t, lt, u) {
+  s06: { size: 'TC→TrC', move: 'đẩy vào nóc lồng (giấy nhớ)', run(t, lt, u) {
     const th = W_('s06', 0, 'hú'), tn = LN('s06', 1).s, tg = W_('s06', 1, 'ghi');
     const ex = t < th ? 'worried' : t < tn ? 'happy' : 'worried';
     const reach = win(t, tg - .5, tg + .5, .35), notePos = CW(.2, C.topY + .03, -.12);
     S(t, { lx: .62, lz: .5, lh: 1.25, sit: 1, expr: ex, props: { phone: 1, note: reach > .05 && t < tg + .1 }, armL: [-.9, .3, .1, -1.1, 0], ikR: reach > .01 ? P(CW(.5, .42, .42), notePos, reach) : null, armR: [-.25, 0, .15, -.4, 0], look: [-.3 * reach, .2 - .3 * reach, 0] });
     H(t, { lx: .05, lz: .02, lh: .8, cheekL: .3, cheekR: .3, look: [0, -.1, 0] });
     ov('lesson', tn + .6, SCN.s06.end + .3, t, '⚠️ Một bên má phồng mãi,<br>mấy ngày không xẹp <b>→ đi thú y</b>');
-    const sp = senHead(), k = eio(u), fd = V3(Math.sin(1.25), 0, Math.cos(1.25)), cp = P(sp.clone().addScaledVector(fd, 2.5).add(V3(0, .45, .7)), sp.clone().addScaledVector(fd, 1.4).add(V3(0, .15, .45)), k);
-    return { preset: 'dusk', cam: { p: cp, l: P(sp.clone().add(V3(-.3, -.12, -.2)), sp.clone().add(V3(-.18, -.06, -.12)), k), f: 44 }, focus: sp, rad: 2 };
+    const k = eio(u), nc = CW(.1, C.topY - .05, -.04);
+    return { preset: 'dusk', cam: { p: P(CW(1.4, 1.1, 1.6), CW(.55, C.topY + .38, .62), k), l: P(CW(0, .2, 0), nc, k), f: 44 }, focus: nc, rad: 1.6 };
   } },
   s07: { size: 'TC→CC', move: 'trượt ngang ngang tầm chuột → đẩy vào cận (cận 1)', run(t, lt, u) {
     const nh = [W_('s07', 0, 'chọn'), W_('s07', 0, 'xoay'), W_('s07', 0, 'nhét', 0), W_('s07', 0, 'nhét', 1), W_('s07', 0, 'nhét', 1, true), W_('s07', 0, 'nhét', 2), W_('s07', 0, 'nhét', 2, true) + .2];
@@ -263,6 +268,7 @@ const SHOTS = {
     H(t, { lx: nestP[0], lz: nestP[1], lh: .6, curl: 1, sleep: wake < .5, eye: .3, look: [.2, .1, 0] });
     const z = SPR.zzz; z.visible = wake < .5; z.position.copy(hamHead()).add(V3(.04, .07 + Math.sin(t * 2) * .01, 0)); z.scale.setScalar(.06 + Math.sin(t * 2.5) * .006);
     world.clock.set(2, 0); ov('chip', SCN.s12.start + .2, SCN.s12.end, t, '🕑 2:00 chiều');
+    ov('pop', knocks[0] - .05, knocks[2] + .7, t, 'cộc cộc! ✊'); if (ovState.pop) ovState.pop[1] = 1 + kn * .25;
     const k = eio(u), p = V3(lerp(1.35, .95, k), 1.7, -4.05), l = V3(lerp(.55, .62, k), .4, -1.6);
     return { preset: 'day', cam: { p, l, f: 34 }, focus: V3(.45, .6, -1.9), rad: 2.6 };
   } },
@@ -277,7 +283,7 @@ const SHOTS = {
     if (st > .3 && t < ta + .8) { const b = SPR.bang; b.visible = true; b.position.copy(hamHead()).add(V3(.05, .06, .02)); b.scale.setScalar(.05 * popS(t, tb)); }
     const hh = CW(nestP[0], BED + .05, nestP[1]), push = eio(ss(SCN.s13.start, tb, t)), back = ss(ta + .3, SCN.s13.end, t);
     const far = CW(.8, BED + .18, .34), close = CW(.46, BED + .1, .22);
-    const p = P(P(far, close, push), far, back * .7);
+    const p = P(P(far, close, push), far, back * .7).add(shake(t * 9, .012 * win(t, ta, ta + .5, .1)));
     return { preset: 'day', cam: { p, l: hh.clone().add(V3(0, .02 + .03 * (1 - push), 0)), f: lerp(60, 48, push) }, focus: hh, rad: 1.2 };
   } },
   s14: { size: 'TC', move: 'cẩu lên từ trên nhìn xuống', run(t, lt, u) {
@@ -286,8 +292,9 @@ const SHOTS = {
     sen.animate(t, { world: 1, x: sp.x, z: sp.z, h: Math.PI + .3, sit: 1, expr: t < LN('s14', 1).s ? 'worried' : 'sleepy', props: { bandaid: 1 }, armL: [-.9, .4, .3, -1.2, 0], ikR: sen.handPos('L').add(V3(.02, .02, .0)), look: [0, -.2, 0] });
     H(t, { lx: nestP[0] + .05, lz: nestP[1] - .02, lh: .7, ear: .6, eye: .7, look: [0, .35, 0], cheekL: .1, cheekR: .1 });
     ov('lesson', W_('s14', 1, 'hamster') - .1, SCN.s14.end + .3, t, '😴 Đừng đánh thức<br>hamster <b>ban ngày</b>');
-    const k = eio(u), c = V3(sp.x - .1, .45, sp.z - .3);
-    return { preset: 'day', cam: { p: sp.clone().add(V3(.3, lerp(1.3, 1.65, k), lerp(-1.05, -1.15, k))), l: c.clone().setY(.55), f: 52 }, focus: c, rad: 2.6 };
+    ov('pop', SCN.s14.start + .3, W_('s14', 1, 'hamster') - .3, t, '🩹 Ui da…');
+    const k = eio(u), c = CW(0, BED, 0);
+    return { preset: 'day', cam: { p: CW(.35, lerp(.75, 1.35, k), lerp(.7, .95, k)), l: c, f: 50 }, focus: c, rad: 2.6 };
   } },
   s15: { size: 'TrC', move: 'đi theo sau Bánh Bao → bay vòng quanh bánh xe', run(t, lt, u) {
     const td = W_('s15', 0, 'đào'), tk = W_('s15', 0, 'kiểm'), tw = W_('s15', 0, 'chạy');
@@ -310,7 +317,7 @@ const SHOTS = {
     const a = lerp(.9, -.5, clamp((t - tw) / (SCN.s15.end - tw))), po = V3(wc.x + Math.sin(cageRot + a) * .4, wc.y + .05, wc.z + Math.cos(cageRot + a) * .4);
     return { preset: 'night', cam: { p: P(po, pf, follow), l: P(wc, lf, follow), f: lerp(58, 70, follow) }, focus: wc, rad: 1.4 };
   } },
-  s16: { size: 'TC', move: 'cao nhìn xuống phòng ngủ (đẩy xuống) → cắt: trượt ngang theo Sen bê lồng', run(t, lt, u) {
+  s16: { size: 'TC', move: 'cao nhìn xuống phòng ngủ (đẩy xuống) → cắt: trượt ngang từ 3 cốc cà phê sang lồng ở chỗ mới', run(t, lt, u) {
     const tm = LN('s16', 1).s - .25;
     if (t < tm) {
       const k = eio(clamp(lt / (tm - SCN.s16.start)));
@@ -325,14 +332,16 @@ const SHOTS = {
     const hdg = lerp(Math.atan2(tg.x, tg.z), -Math.PI / 2, ss(.85, 1, k));
     const fwd = V3(Math.sin(hdg), 0, Math.cos(hdg)), place = ss(.9, 1, k);
     const carryP = p.clone().addScaledVector(fwd, .36).setY(lerp(.62, .5, place));
-    if (k < .999) placeCage(P(carryP, CAGE_AT.cab.p, place), lerp(hdg + Math.PI / 2, CAGE_AT.cab.r, place)); else placeCage(CAGE_AT.cab.p, CAGE_AT.cab.r);
+    placeCage(CAGE_AT.cab.p, CAGE_AT.cab.r);
     const side = V3(Math.cos(hdg), 0, -Math.sin(hdg));
     S(t, { world: 1, x: p.x, z: p.z, h: hdg, walk: (1 - ss(.85, 1, k)) * .7, ph: (t - tm) * 7, tired: 1, expr: 'sleepy', ikL: CW(-.33, .2, 0), ikR: CW(.33, .2, 0), bend: .1, look: [0, .1, 0] });
     H(t, { lx: nestP[0], lz: nestP[1], lh: .6, curl: 1, sleep: true });
     ov('lesson', W_('s16', 1, 'yên') - .1, SCN.s16.end + .3, t, '🏠 Đặt lồng chỗ <b>yên tĩnh</b>,<br>tránh <b>nắng chiếu thẳng</b>');
     world.clock.set(7, 30);
-    const cp = p.clone().add(V3(1.2, 1.45, 2.1)), l = p.clone().setY(.65);
-    return { preset: 'morning', cam: { p: cp, l, f: 50 }, focus: p.clone().setY(.5), rad: 3 };
+    const cg = CAGE_AT.cab.p.clone(), mg = mugs.position.clone(), ek = eio(k);
+    const l = P(mg.clone().add(V3(0, .05, 0)), cg.clone().add(V3(0, .12, 0)), ss(.1, .75, k));
+    const cp = P(mg.clone().add(V3(1.3, .55, 1.1)), cg.clone().add(V3(1.6, .75, 1.3)), ek);
+    return { preset: 'morning', cam: { p: cp, l, f: 46 }, focus: l.clone(), rad: 3 };
   } },
   s17: { size: 'TC/TrC (chia đôi)', move: 'trượt ngang cả hai nửa', split: true, run(t, lt, u) { return null; } },
   s18: { size: 'TrC→CC', move: 'đẩy vào rất chậm → cận tay đưa hạt (cận 3)', run(t, lt, u) {
@@ -340,7 +349,7 @@ const SHOTS = {
     const lb = LN('s18', 1), wake = ss(LN('s18', 0).e - .2, lb.s - .4, t), offer = ss(lb.s - .8, lb.s + .2, t), take = ss(W_('s18', 1, 'đây') - .2, W_('s18', 1, 'đây') + .3, t);
     const seedAt = CW(.02, BED + .055, .2);
     S(t, { lx: .02, lz: .5, lh: Math.PI, crouch: .85, bend: .25, expr: 'smile', ikR: offer > .01 ? P(CW(.15, .2, .55), seedAt.clone().add(V3(0, .01, 0)), eio(offer)).add(cageDir(.05)) : null, armR: [-.3, 0, .1, -.6, 0], look: [0, -.2, 0] });
-    senSeed.visible = take < .5 && offer > .05; if (senSeed.visible) senSeed.position.copy(sen.handPos('R')).add(V3(0, .0, 0));
+    senSeed.visible = take < .5 && offer > .05; if (senSeed.visible) { const e = eio(offer); senSeed.position.copy(P(CW(.04, BED + .005, .34), seedAt.clone().setY(BED + .005 + C.g.position.y), e)); senSeed.position.y = CW(0, BED + .005, 0).y + Math.abs(Math.sin(e * 9)) * .012 * (1 - e); senSeed.rotation.set(0, 0, e * 10); }
     const stretch = win(t, LN('s18', 0).e - .1, lb.s - .2, .2);
     const hp = [lerp(nestP[0], .0, ss(lb.s - .6, lb.s + .3, t)), lerp(nestP[1], .15, ss(lb.s - .6, lb.s + .3, t))];
     H(t, { lx: hp[0], lz: hp[1], lh: lerp(.6, 0, wake), curl: 1 - wake, sleep: wake < .3, eye: wake < .6 ? .4 : 1.1, paw: stretch * .9 + take * .6, stand: stretch * .8 + take * .7, look: [0, -.35 * take, 0], happy: t > W_('s18', 1, 'được') && t < W_('s18', 1, 'đây') - .2 });
@@ -350,7 +359,7 @@ const SHOTS = {
     ov('lesson', lb.s + .3, SCN.s18.end + .2, t, '🌇 Chơi với bé khi bé <b>tự thức dậy</b>', { s: .9 });
     const cc = ss(SCN.s18.end - 2.2, SCN.s18.end - .5, t), k = Math.pow(clamp(lt / (SCN.s18.end - SCN.s18.start)), 1.3);
     const target = CW(.03, BED + .08, .18);
-    const pfar = CW(-2.0, .8, .75), pnear = CW(-1.35, .62, .5), pctl = CW(-.5, .42, .02), pcc = CW(.15, BED + .15, -.06);
+    const pfar = CW(-2.0, .8, .75), pnear = CW(-1.35, .62, .5), pctl = CW(-.7, .4, .75), pcc = CW(.09, BED + .1, .43);
     const pw = P(pfar, pnear, k), p = pw.clone().multiplyScalar((1 - cc) ** 2).addScaledVector(pctl, 2 * cc * (1 - cc)).addScaledVector(pcc, cc * cc), l = P(P(V3(-2.9, .6, .9), target, k), target, cc);
     return { preset: 'sunset', cam: { p, l, f: lerp(40, 38, cc) }, focus: CW(0, .2, 0), rad: 2.8 };
   } },
@@ -383,7 +392,8 @@ function split(t, lt, u) {
     S(t, { world: 1, x: p.x, z: p.z, h: Math.PI / 2 + .25, walk: 1, ph: t * 7, expr: 'smile', props: { bag: 1 } });
     H(t, { lx: nestP[0], lz: nestP[1], lh: .6, curl: 1, sleep: true }); world.clock.set(9, 0);
     const z = SPR.zzz; z.visible = true; z.position.copy(hamHead()).add(V3(.04, .07, 0)); z.scale.setScalar(.06);
-    return { preset: 'day', cam: { p: V3(lerp(1.7, 1.4, u), 1.5, 3.05), l: V3(lerp(-2.0, -1.0, u), .6, lerp(.8, 1.1, u)), f: 52 }, focus: V3(-1.5, .5, 1), rad: 3.5 };
+    const cg = CAGE_AT.cab.p.clone();
+    return { preset: 'day', cam: { p: cg.clone().add(V3(lerp(1.0, .6, u), .55, lerp(1.0, 1.25, u))), l: cg.clone().add(V3(0, .1, 0)), f: 44 }, focus: cg, rad: 2.5 };
   });
   // nửa dưới: đêm. Bánh Bao chạy bánh xe, Sen ngủ (ô nhỏ)
   halves.push(() => {
