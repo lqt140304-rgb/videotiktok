@@ -4,7 +4,7 @@ import { chromium } from 'playwright'; import http from 'http'; import fs from '
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), mode = args[0];
 const scale = +(args[args.indexOf('--scale') + 1] || 0.5) || 0.5, fps = 30;
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.wav': 'audio/wav', '.ttf': 'font/ttf' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.wav': 'audio/wav', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const srv = http.createServer((q, r) => { const f = path.join(here, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); if (!f.startsWith(here) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const W = Math.round(1080 * scale), H = Math.round(1920 * scale);

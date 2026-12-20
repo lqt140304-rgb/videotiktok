@@ -1,9 +1,15 @@
 // Bé Cam kể chuyện đời mình (góc nhìn ngây ngô). renderAt(t) là hàm thuần theo thời gian.
-import { THREE, lerp, clamp, ease, sstep, hash, V, soft, canvasTex } from './common.js';
+import { THREE, lerp, clamp, ease, sstep, hash, V, soft, canvasTex, noiseTex } from './common.js';
 import { makeCat, ORANGE, CALICO } from './cat.js';
 import { buildWorld } from './world.js';
 import { buildLocations } from './locations.js';
 import { Reflector } from './node_modules/three/examples/jsm/objects/Reflector.js';
+import { RoomEnvironment } from './node_modules/three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from './node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from './node_modules/three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from './node_modules/three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './node_modules/three/examples/jsm/postprocessing/OutputPass.js';
 
 await Promise.all([document.fonts.load('800 80px "Baloo 2"'), document.fonts.load('700 40px "Be Vietnam Pro"')]);
 const TL = await (await fetch('build/timeline.json')).json();
@@ -15,6 +21,8 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xDDE8D6); scene.fog = new THREE.Fog(0xE6E4CF, 26, 60);
 const camera = new THREE.PerspectiveCamera(38, W / H, 0.05, 100);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 })); composer.setPixelRatio(1); composer.setSize(W, H);
+composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), .3, .35, 3.5); composer.addPass(bloom); composer.addPass(new OutputPass()); if (new URLSearchParams(location.search).has('nobloom')) bloom.enabled = false;
 
 const key = new THREE.DirectionalLight(0xFFE1B8, 3.0); key.position.set(-5, 10, 7); key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 });
@@ -33,9 +41,21 @@ const mama = makeCat('mama', CALICO); scene.add(mama.root);
 // quy ước cảnh này: scale 1 ≈ mèo cao khoảng 1 đơn vị
 for (const c of [K, mama]) { const a = c.animate; c.animate = (t, o = {}) => a(t, { ...o, scale: (o.scale ?? 1) * .4 }); }
 
-// ---------- chữ hoạt hình (Baloo 2) ----------
+// ---------- môi trường phản chiếu cho đạo cụ (kim loại, nhựa bóng, gốm) ----------
+const pmrem = new THREE.PMREMGenerator(renderer);
+const ENV = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+const shine = (root, k = .8) => root.traverse(o => { if (o.material && (o.material.isMeshStandardMaterial)) { o.material.envMap = ENV; o.material.envMapIntensity = k; } });
+const PHY = (o) => new THREE.MeshPhysicalMaterial(o);
+const LOGO = await new THREE.TextureLoader().loadAsync('logo_leson.jpg'); LOGO.colorSpace = THREE.SRGBColorSpace; LOGO.anisotropy = 8;
+
+// ---------- chữ hoạt hình (Baloo 2): viền, đổ bóng, chuyển màu ----------
 function word(text, fill = '#fff', stroke = '#3b2a1a', sc = 1, w = 640, h = 220, fs = 150) {
-  const t = canvasTex(w, h, (g) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${fs}px "Baloo 2"`; g.lineJoin = 'round'; g.lineWidth = fs * .16; g.strokeStyle = stroke; g.strokeText(text, w / 2, h / 2 + fs * .06); g.fillStyle = fill; g.fillText(text, w / 2, h / 2 + fs * .06); });
+  const t = canvasTex(w, h, (g) => {
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${fs}px "Baloo 2"`; g.lineJoin = 'round'; const y = h / 2 + fs * .04;
+    g.save(); g.shadowColor = 'rgba(30,15,5,.45)'; g.shadowBlur = fs * .12; g.shadowOffsetY = fs * .07; g.lineWidth = fs * .2; g.strokeStyle = stroke; g.strokeText(text, w / 2, y); g.restore();
+    const gr = g.createLinearGradient(0, y - fs * .45, 0, y + fs * .45); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.45, fill); gr.addColorStop(1, fill); g.fillStyle = gr; g.fillText(text, w / 2, y);
+    g.save(); g.globalAlpha = .35; g.fillStyle = '#fff'; g.beginPath(); g.rect(0, 0, w, y - fs * .12); g.clip(); g.fillText(text, w / 2, y); g.restore();
+  });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(sc * w / h, sc, 1); s.renderOrder = 20; s.userData.sc = sc * w / h; s.userData.h = sc; scene.add(s); return s;
 }
 const setW = (s, x, y, z, k = 1, rot = 0) => { s.visible = k > .01; s.position.set(x, y, z); s.scale.set(s.userData.sc * k, s.userData.h * k, 1); s.material.rotation = rot; s.material.opacity = clamp(k * 1.5); };
@@ -43,84 +63,153 @@ const zs = [0, 1, 2].map(() => word('Z', '#fff', '#4b5d9a', .8, 220, 220, 170));
 const qs = [0, 1, 2].map(() => word('?', '#fff', '#3b2a1a', 1, 220, 220, 180));
 const hearts = Array.from({ length: 8 }, () => word('♥', '#FF6F91', '#B2304F', .7, 220, 220, 170));
 const stars = Array.from({ length: 5 }, () => word('★', '#FFE066', '#B8860B', .5, 220, 220, 170));
-const W_CACH = word('CẠCH!', '#FFE066', '#3b2a1a', 1.1), W_TACH = word('TÁCH!', '#fff', '#E5484D', 1.0);
-const W_BIN = word('BIN BIN!', '#FFE066', '#3b2a1a', .9, 800), W_VU = word('VÙ VÙ~', '#E6F6FF', '#3b6a9a', .9, 800);
-const W_8 = word('8 tuần', '#fff', '#2b6a58', .3, 600), W_MUI = word('mũi đầu', '#fff', '#2b6a58', .3, 600), W_NHAC = word('nhắc lại', '#fff', '#2b6a58', .3, 600);
+const W_CACH = word('CẠCH!', '#FFD23F', '#3b2a1a', 1.1), W_TACH = word('TÁCH!', '#FF6B6B', '#3b1a1a', 1.0);
+const W_BIN = word('BIN BIN!', '#FFD23F', '#3b2a1a', .9, 800), W_VU = word('VÙ VÙ~', '#CFEFFF', '#2b4a6a', .9, 800);
+const W_8 = word('8 tuần', '#7FE0C0', '#1f4f44', .3, 600), W_MUI = word('mũi đầu', '#7FE0C0', '#1f4f44', .3, 600), W_NHAC = word('nhắc lại', '#7FE0C0', '#1f4f44', .3, 600);
 const W_PATE = word('PATE!', '#FFB347', '#6b3a12', .8);
+// tia sáng bung ra sau chữ CẠCH / TÁCH
+const BURST = (() => { const t = canvasTex(512, 512, (g, w, h) => { g.translate(w / 2, h / 2); for (let i = 0; i < 18; i++) { g.rotate(Math.PI * 2 / 18); const gr = g.createLinearGradient(0, 0, 0, -250); gr.addColorStop(0, 'rgba(255,250,220,.9)'); gr.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(-14 - (i % 2) * 6, 0); g.lineTo(0, -250 + (i % 2) * 70); g.lineTo(14 + (i % 2) * 6, 0); g.fill(); } });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, blending: THREE.AdditiveBlending })); s.renderOrder = 19; s.userData.sc = 1; s.userData.h = 1; scene.add(s); return s; })();
+// hạt sáng mềm (phát sáng qua bloom)
+const GLOW = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const glowSprite = (r, gg, b, sz) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.material.color.setRGB(r, gg, b); s.userData.base = sz; const ss = s.scale.setScalar.bind(s.scale); s.scale.setScalar = v => ss(v * sz); scene.add(s); return s; };
 
-// ---------- đạo cụ ----------
-function makeHand(skinCol, sleeveCol = 0xFFFFFF, cuffCol = 0x5BBFA7) {
+// ---------- bàn tay người 5 ngón ----------
+// quy ước: ngón tay hướng +z, lòng bàn tay úp xuống (-y), cẳng tay kéo về -z
+function makeHand({ glove = false, skinCol = 0xF1C4A0, sleeveCol = 0xFFFFFF, cuffCol = 0xFFFFFF, watch = false, patch = false, curl = .35 }) {
   const hand = new THREE.Group();
-  const skin = new THREE.MeshPhysicalMaterial({ color: skinCol, roughness: .35, clearcoat: .5 }), coat = soft(sleeveCol, .85), cuff = soft(cuffCol, .6);
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), skin); palm.scale.set(.46, .28, .52); hand.add(palm);
-  for (let i = 0; i < 4; i++) { const L = [.9, 1.05, 1, .8][i]; const x = -.3 + i * .2;
-    const f1 = new THREE.Mesh(new THREE.CapsuleGeometry(.078, .26 * L, 6, 12), skin); f1.rotation.x = Math.PI / 2 - .12; f1.position.set(x, -.06, .55 + .1 * L); hand.add(f1);
-    const f2 = new THREE.Mesh(new THREE.CapsuleGeometry(.07, .2 * L, 6, 12), skin); f2.rotation.x = Math.PI / 2 + .55; f2.position.set(x, -.2, .88 + .12 * L); hand.add(f2); }
-  const tb = new THREE.Mesh(new THREE.CapsuleGeometry(.1, .3, 6, 12), skin); tb.rotation.set(.2, 0, -1.05); tb.position.set(.5, .06, .22); hand.add(tb);
-  const cf = new THREE.Mesh(new THREE.CylinderGeometry(.33, .37, .3, 24), cuff); cf.rotation.x = Math.PI / 2; cf.position.z = -.55; hand.add(cf);
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, 4, 24), coat); arm.rotation.x = Math.PI / 2; arm.position.z = -2.6; hand.add(arm);
-  hand.traverse(o => o.castShadow = true); scene.add(hand); return hand;
+  const skin = glove ? PHY({ color: 0x74BDF0, roughness: .42, sheen: .7, sheenColor: new THREE.Color(0xCFEFFF), sheenRoughness: .4, clearcoat: .35, clearcoatRoughness: .5 })
+                     : PHY({ color: skinCol, roughness: .55, sheen: .6, sheenColor: new THREE.Color(0xFFC9B0), sheenRoughness: .6 });
+  const nailM = PHY({ color: 0xF7D3CC, roughness: .2, clearcoat: 1 });
+  const add = (geo, mat, p, parent = hand) => { const m = new THREE.Mesh(geo, mat); if (p) m.position.set(...p); m.castShadow = true; parent.add(m); return m; };
+  const palm = add(new RoundedBoxGeometry(.92, .3, .86, 4, .13), skin, [0, 0, .1]); palm.scale.set(1, 1, 1);
+  add(new THREE.SphereGeometry(.22, 16, 12), skin, [.3, -.06, -.02]).scale.set(1.1, .75, 1.3);   // ụ cơ ngón cái
+  const segs = []; hand.userData.segs = segs;
+  const seg = (parent, len, r, bend, nail) => { const j = new THREE.Group(); parent.add(j); j.rotation.x = bend; segs.push([j, bend / Math.max(curl, .01)]); const m = add(new THREE.CapsuleGeometry(r, len, 6, 12), skin, null, j); m.rotation.x = Math.PI / 2; m.position.z = len / 2; m.scale.set(1, .88, 1);
+    if (nail) { const n = add(new THREE.SphereGeometry(r * .78, 12, 8), nailM, [0, r * .62, len * .62], j); n.scale.set(1, .32, 1.25); }
+    const tip = new THREE.Group(); tip.position.z = len; j.add(tip); return tip; };
+  const F = [[-.34, .66, .072], [-.115, .84, .084], [.115, .9, .086], [.33, .8, .082]];   // ngón út → ngón trỏ
+  hand.userData.joints = [];
+  F.forEach(([x, L, r], i) => { const base = new THREE.Group(); base.position.set(x, .01, .5); base.rotation.y = (x) * .12; hand.add(base);
+    add(new THREE.SphereGeometry(r * 1.05, 12, 10), skin, [0, .02, 0], base);   // khớp đốt tay
+    const a = seg(base, L * .44, r, curl * .6 + i * .02, false), b = seg(a, L * .32, r * .93, curl, false); seg(b, L * .24, r * .88, curl * .8, !glove);
+    hand.userData.joints.push(base); });
+  const th = new THREE.Group(); th.position.set(.42, -.06, .02); th.rotation.set(.2, -.95, -.5); hand.add(th);
+  const t1 = seg(th, .3, .1, .15, false); seg(t1, .24, .092, .35, !glove);
+  // cổ tay + cổ găng / cổ tay áo
+  add(new THREE.CylinderGeometry(.34, .38, .55, 24), skin, [0, -.01, -.4]).rotation.x = Math.PI / 2;
+  if (glove) { const lip = add(new THREE.TorusGeometry(.38, .045, 10, 32), skin, [0, -.01, -.67]); }
+  if (watch) {   // đồng hồ ca trực đêm
+    const band = add(new THREE.CylinderGeometry(.4, .4, .13, 28, 1, true), PHY({ color: 0x23262d, roughness: .6, side: THREE.DoubleSide }), [0, -.01, -.82]); band.rotation.x = Math.PI / 2;
+    const face = new THREE.Group(); face.position.set(0, .39, -.82); hand.add(face);
+    add(new THREE.CylinderGeometry(.17, .17, .07, 28), PHY({ color: 0xC9CED6, metalness: 1, roughness: .25 }), [0, 0, 0], face);
+    const ft = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#0b1220'; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill(); g.fillStyle = '#7CFFD4'; g.font = '700 34px "Be Vietnam Pro"'; g.textAlign = 'center'; g.fillText('02:17', 64, 76); });
+    const disc = add(new THREE.CircleGeometry(.145, 28), new THREE.MeshBasicMaterial({ map: ft }), [0, .037, 0], face); disc.rotation.x = -Math.PI / 2; disc.material.color.setScalar(1.6);
+  }
+  const coat = PHY({ color: sleeveCol, roughness: .9, sheen: .4, sheenColor: new THREE.Color(0xffffff) });
+  add(new THREE.CylinderGeometry(.5, .6, 4.2, 28), coat, [0, 0, -3.05]).rotation.x = Math.PI / 2;
+  add(new THREE.TorusGeometry(.53, .09, 10, 32), PHY({ color: cuffCol, roughness: .85 }), [0, 0, -.98]);   // gấu tay áo
+  if (patch) { const pm = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62), new THREE.MeshStandardMaterial({ map: LOGO, roughness: .7 })); pm.position.set(-.48, .3, -1.9); pm.rotation.set(-Math.PI / 2 + .25, 0, 0); pm.rotation.order = 'YXZ'; pm.rotation.y = -.9; hand.add(pm); }
+  hand.userData.curl = c => segs.forEach(([j, f]) => j.rotation.x = f * c);
+  shine(hand, .6); scene.add(hand); return hand;
 }
-const glove = makeHand(0x8FD3EE), sen = makeHand(0xF2C6A2, 0xF6B7C8, 0xF6B7C8);
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
+// tay cầm kim: ngón tay quấn quanh ống, đặt theo hệ toạ độ của kim
+function gripSyringe(h, k = 1) { syringe.updateMatrixWorld(); h.visible = true; h.userData.curl(1.05);
+  _m.compose(new THREE.Vector3(-.05, -.36, -.42), _q.setFromEuler(new THREE.Euler(0, Math.PI / 2, Math.PI, 'YXZ')), new THREE.Vector3(k, k, k)); _m.premultiply(syringe.matrixWorld); _m.decompose(h.position, h.quaternion, h.scale); }
+const glove = makeHand({ glove: true, sleeveCol: 0xF8FAFC, cuffCol: 0x243B63, watch: true, patch: true, curl: .45 });   // bác sĩ trực đêm: găng nitrile, áo blouse trắng, viền xanh đêm
+const sen = makeHand({ skinCol: 0xF1C4A0, sleeveCol: 0xF6B7C8, cuffCol: 0xF9D2DD, curl: .3 });
 
+// ---------- kim tiêm: ống nhựa trong, vạch chia, pít-tông cao su, kim thép ----------
 const syringe = new THREE.Group(); {
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xEAF7FF, transparent: true, opacity: .32, roughness: .06, clearcoat: 1, side: THREE.DoubleSide });
+  const clear = PHY({ color: 0xffffff, transmission: .95, thickness: .06, roughness: .04, ior: 1.49, clearcoat: 1, transparent: true });
   const R = (g, m, z) => { const o = new THREE.Mesh(g, m); o.rotation.x = Math.PI / 2; o.position.z = z; syringe.add(o); return o; };
-  R(new THREE.CylinderGeometry(.2, .2, 1.3, 32, 1, true), glass, 0);
-  R(new THREE.CylinderGeometry(.165, .165, .9, 28), new THREE.MeshStandardMaterial({ color: 0xFFA23A, emissive: 0xFF8A00, emissiveIntensity: .5, roughness: .25 }), .12);
-  R(new THREE.CylinderGeometry(.21, .21, .06, 28), soft(0xF4F6F8, .35), .65); R(new THREE.ConeGeometry(.2, .22, 28), glass, .76).rotation.x = -Math.PI / 2;
-  R(new THREE.CylinderGeometry(.07, .1, .16, 16), soft(0x4C9AD9, .35), .92).rotation.x = -Math.PI / 2;
-  R(new THREE.CylinderGeometry(.012, .028, .6, 12), new THREE.MeshStandardMaterial({ color: 0xE6E9EC, metalness: .9, roughness: .18 }), 1.3).rotation.x = -Math.PI / 2;
-  R(new THREE.CylinderGeometry(.17, .17, .12, 24), soft(0x2c2c34, .8), -.55);
-  for (const rz of [0, Math.PI / 2]) { const f = new THREE.Mesh(new THREE.BoxGeometry(.28, .03, .9), soft(0xF2F4F6, .45)); f.rotation.z = rz; f.position.z = -.95; syringe.add(f); }
-  R(new THREE.CylinderGeometry(.26, .26, .07, 28), soft(0x4C9AD9, .35), -1.42);
-  const fl = new THREE.Mesh(new THREE.BoxGeometry(.8, .1, .08), soft(0xF4F6F8, .4)); fl.position.z = -.62; syringe.add(fl);
-  const glint = word('✦', '#fff', '#9fd8ff', .5, 220, 220, 170); glint.renderOrder = 15; syringe.userData.glint = glint;
-  scene.add(syringe);
+  R(new THREE.CylinderGeometry(.2, .2, 1.3, 40, 1, true), clear, 0);
+  const tickT = canvasTex(512, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(20,30,45,.95)'; g.lineWidth = 3; for (let i = 0; i <= 20; i++) { const y = 18 + i * (h - 36) / 20, L = i % 5 == 0 ? 70 : 36; g.beginPath(); g.moveTo(60, y); g.lineTo(60 + L, y); g.stroke(); } g.fillStyle = 'rgba(20,30,45,.95)'; g.font = '700 20px sans-serif'; for (let i = 0; i <= 4; i++) g.fillText(String(i * .25).replace('0.', '.'), 140, 24 + i * (h - 36) / 4);
+    g.save(); g.translate(300, 128); g.rotate(-Math.PI / 2); g.fillStyle = '#2b6a58'; g.font = '800 26px "Be Vietnam Pro"'; g.textAlign = 'center'; g.fillText('VẮC XIN 4 BỆNH', 0, 0); g.restore(); });
+  const tick = R(new THREE.CylinderGeometry(.203, .203, 1.25, 40, 1, true), new THREE.MeshBasicMaterial({ map: tickT, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 0); tick.rotation.y = Math.PI;
+  R(new THREE.CylinderGeometry(.178, .178, .78, 32), PHY({ color: 0xF6C2D2, transmission: .7, thickness: .3, roughness: .08, ior: 1.33, transparent: true }), .21);
+  R(new THREE.CylinderGeometry(.21, .21, .05, 32), clear, .65); R(new THREE.ConeGeometry(.2, .2, 32), clear, .75).rotation.x = -Math.PI / 2;
+  R(new THREE.CylinderGeometry(.06, .085, .17, 20), PHY({ color: 0x5ED39A, transmission: .5, thickness: .1, roughness: .2, transparent: true }), .92).rotation.x = -Math.PI / 2;
+  R(new THREE.CylinderGeometry(.009, .016, .62, 12), PHY({ color: 0xE9EDF2, metalness: 1, roughness: .16 }), 1.31).rotation.x = -Math.PI / 2;
+  const rub = PHY({ color: 0x1d1d22, roughness: .55, clearcoat: .3 });   // nút cao su có gờ
+  R(new THREE.CylinderGeometry(.176, .176, .14, 32), rub, -.19); for (const z of [-.24, -.14]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.177, .018, 8, 32), rub); r.position.z = z; syringe.add(r); }
+  const wp = PHY({ color: 0xF4F6F8, roughness: .35, clearcoat: .6 });
+  for (const rz of [0, Math.PI / 2]) { const f = new THREE.Mesh(new THREE.BoxGeometry(.26, .03, 1.2), wp); f.rotation.z = rz; f.position.z = -.85; syringe.add(f); }
+  R(new THREE.CylinderGeometry(.26, .26, .06, 32), wp, -1.47);
+  const fl = new THREE.Mesh(new RoundedBoxGeometry(.85, .06, .12, 3, .025), wp); fl.position.z = -.63; syringe.add(fl);
+  const glint = glowSprite(2, 2, 2.2, 1); glint.userData.sc = glint.userData.h = .7; glint.renderOrder = 15; syringe.userData.glint = glint;
+  shine(syringe, 1.1); scene.add(syringe);
 }
 
-// lồng vận chuyển: cửa lưới có bản lề bên trái
+// ---------- lồng vận chuyển: nhựa bóng, cửa nan thép mạ ----------
 const carrier = new THREE.Group(); const door = new THREE.Group(); {
   const mk = (geo, mat, x, y, z, p = carrier) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
-  const shell = soft(0x9CCBE8, .5), inside = new THREE.MeshStandardMaterial({ color: 0x7FB3D6, roughness: .6, side: THREE.BackSide });
-  mk(new THREE.BoxGeometry(2.0, .1, 1.3), shell, 0, .05, 0); mk(new THREE.BoxGeometry(2.0, .1, 1.3), shell, 0, 1.25, 0);
-  mk(new THREE.BoxGeometry(.1, 1.2, 1.3), shell, -.95, .65, 0); mk(new THREE.BoxGeometry(.1, 1.2, 1.3), shell, .95, .65, 0); mk(new THREE.BoxGeometry(2.0, 1.2, .1), shell, 0, .65, -.6);
-  for (let i = 0; i < 3; i++) mk(new THREE.BoxGeometry(.05, .5, .35), soft(0x35556e, .5), .99, .65, -.35 + i * .35);  // khe thoáng
-  mk(new THREE.BoxGeometry(2.05, .1, 1.35), soft(0x6FA6CC, .5), 0, 1.33, 0);
-  mk(new THREE.TorusGeometry(.35, .05, 8, 20, Math.PI), soft(0x35556e, .5), 0, 1.38, 0);
-  mk(new THREE.BoxGeometry(1.8, .05, 1.1), soft(0xF6D9A8, 1), 0, .12, 0);   // khăn lót
+  const shell = PHY({ color: 0x8FC3E6, roughness: .32, clearcoat: .6, clearcoatRoughness: .25 }), dark = PHY({ color: 0x2f4a63, roughness: .4, clearcoat: .4 });
+  mk(new RoundedBoxGeometry(2.0, .12, 1.3, 3, .05), shell, 0, .06, 0); mk(new RoundedBoxGeometry(2.0, .12, 1.3, 3, .05), shell, 0, 1.24, 0);
+  mk(new RoundedBoxGeometry(.12, 1.2, 1.3, 3, .05), shell, -.94, .65, 0); mk(new RoundedBoxGeometry(.12, 1.2, 1.3, 3, .05), shell, .94, .65, 0); mk(new RoundedBoxGeometry(2.0, 1.2, .12, 3, .05), shell, 0, .65, -.6);
+  for (let i = 0; i < 4; i++) mk(new RoundedBoxGeometry(.05, .5, .16, 2, .02), dark, .995, .65, -.4 + i * .27);
+  mk(new RoundedBoxGeometry(2.08, .1, 1.38, 3, .04), dark, 0, 1.32, 0);
+  mk(new THREE.TorusGeometry(.35, .055, 12, 24, Math.PI), dark, 0, 1.37, 0);
+  mk(new RoundedBoxGeometry(1.75, .07, 1.1, 3, .03), PHY({ color: 0xF6D9A8, roughness: 1, sheen: 1, sheenColor: new THREE.Color(0xFFF1D8) }), 0, .14, 0);   // khăn lót
+  const sticker = mk(new THREE.PlaneGeometry(.62, .62), new THREE.MeshStandardMaterial({ map: LOGO, roughness: .4 }), 1.005, .7, .25); sticker.rotation.y = Math.PI / 2;   // nhãn bệnh viện
   door.position.set(-.85, .65, .67); carrier.add(door);
-  const dm = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: .6 });
-  for (const [w, h, x, y] of [[1.7, .06, .85, .48], [1.7, .06, .85, -.48], [.06, 1.0, 0, 0], [.06, 1.0, 1.7, 0]]) mk(new THREE.BoxGeometry(w, h, .05), dm, x, y, 0, door);
-  for (let i = 1; i < 11; i++) mk(new THREE.CylinderGeometry(.018, .018, .95, 6), soft(0xDDE6EE, .4), i * .155, 0, 0, door);
-  mk(new THREE.BoxGeometry(.08, .3, .08), soft(0xE5484D, .4), 1.65, 0, .05, door);
-  scene.add(carrier);
+  const chrome = PHY({ color: 0xE3E8EE, metalness: 1, roughness: .22 });
+  for (const [w, h, x, y] of [[1.7, .07, .85, .48], [1.7, .07, .85, -.48], [.07, 1.0, 0, 0], [.07, 1.0, 1.7, 0]]) mk(new THREE.BoxGeometry(w, h, .05), chrome, x, y, 0, door);
+  for (let i = 1; i < 11; i++) mk(new THREE.CylinderGeometry(.016, .016, .95, 10), chrome, i * .155, 0, 0, door);
+  mk(new RoundedBoxGeometry(.1, .32, .1, 2, .03), PHY({ color: 0xE5484D, roughness: .3, clearcoat: 1 }), 1.65, 0, .05, door);
+  shine(carrier, .8); scene.add(carrier);
 }
-// xe hơi đồ chơi tròn trịa cho cảnh phố
+// ---------- xe hơi: sơn bóng, kính, lốp cao su ----------
 const car = new THREE.Group(); {
-  const b = new THREE.Mesh(new THREE.CapsuleGeometry(.9, 2.2, 8, 16), soft(0xF26B5B, .35)); b.rotation.z = Math.PI / 2; b.scale.set(1, 1, .9); b.position.y = 1.05; car.add(b);
-  const top = new THREE.Mesh(new THREE.SphereGeometry(1.1, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), soft(0xF26B5B, .35)); top.scale.set(1.2, .9, .85); top.position.y = 1.5; car.add(top);
-  const win = new THREE.Mesh(new THREE.SphereGeometry(1.12, 24, 16, 0, Math.PI * 2, .35, .6), new THREE.MeshStandardMaterial({ color: 0xBFE7FF, roughness: .1, metalness: .2 })); win.scale.copy(top.scale); win.position.y = 1.5; car.add(win);
-  for (const [x, z] of [[-1.2, .75], [1.2, .75], [-1.2, -.75], [1.2, -.75]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .3, 20), soft(0x2b2f36, .8)); w.rotation.x = Math.PI / 2; w.position.set(x, .42, z); car.add(w); }
-  for (const z of [-.45, .45]) { const l = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 10), new THREE.MeshBasicMaterial({ color: 0xFFF4C0 })); l.position.set(1.95, 1.0, z); car.add(l); }
-  car.traverse(o => o.castShadow = true); scene.add(car);
+  const paint = PHY({ color: 0xE8574A, roughness: .3, metalness: .2, clearcoat: 1, clearcoatRoughness: .08 });
+  const b = new THREE.Mesh(new THREE.CapsuleGeometry(.9, 2.2, 8, 24), paint); b.rotation.z = Math.PI / 2; b.scale.set(1, 1, .9); b.position.y = 1.05; car.add(b);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(1.1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), paint); top.scale.set(1.2, .9, .85); top.position.y = 1.5; car.add(top);
+  const win = new THREE.Mesh(new THREE.SphereGeometry(1.12, 32, 16, 0, Math.PI * 2, .35, .6), PHY({ color: 0x1f3448, roughness: .05, metalness: .1, clearcoat: 1 })); win.scale.copy(top.scale); win.position.y = 1.5; car.add(win);
+  for (const [x, z] of [[-1.2, .75], [1.2, .75], [-1.2, -.75], [1.2, -.75]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .3, 24), PHY({ color: 0x1c1c20, roughness: .85 })); w.rotation.x = Math.PI / 2; w.position.set(x, .42, z); car.add(w); const hub = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .32, 20), PHY({ color: 0xD8DDE3, metalness: 1, roughness: .2 })); hub.rotation.x = Math.PI / 2; hub.position.set(x, .42, z); car.add(hub); }
+  for (const z of [-.45, .45]) { const l = new THREE.Mesh(new THREE.SphereGeometry(.16, 16, 12), new THREE.MeshBasicMaterial({ color: 0xFFF4C0 })); l.material.color.setRGB(2, 1.9, 1.4); l.position.set(1.95, 1.0, z); car.add(l); }
+  car.traverse(o => o.castShadow = true); shine(car, 1); scene.add(car);
 }
-// bát pate
+// ---------- bát gốm + pate ----------
 const bowl = new THREE.Group(); {
-  const b = new THREE.Mesh(new THREE.CylinderGeometry(.75, .5, .38, 32), soft(0xFFFFFF, .3)); b.position.y = .19; bowl.add(b);
-  const r = new THREE.Mesh(new THREE.TorusGeometry(.72, .05, 8, 32), soft(0xF26B8F, .4)); r.rotation.x = Math.PI / 2; r.position.y = .38; bowl.add(r);
-  const p = new THREE.Mesh(new THREE.SphereGeometry(.66, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), soft(0xC9865A, .9)); p.scale.y = .45; p.position.y = .34; bowl.add(p); bowl.userData.pate = p;
-  const lbl = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#F26B8F'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 46px "Baloo 2"'; g.textAlign = 'center'; g.fillText('BÉ CAM', w / 2, 50); });
-  const tag = new THREE.Mesh(new THREE.CylinderGeometry(.66, .58, .16, 32, 1, true, -.6, 1.2), new THREE.MeshBasicMaterial({ map: lbl })); tag.position.y = .2; tag.rotation.y = Math.PI / 2; bowl.add(tag);
-  bowl.traverse(o => o.castShadow = true); scene.add(bowl);
+  const pts = [[0, 0], [.5, 0], [.62, .06], [.75, .36], [.78, .4], [.72, .4], [.62, .14], [0, .14]].map(([x, y]) => new THREE.Vector2(x, y));
+  const b = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), PHY({ color: 0xFFFFFF, roughness: .12, clearcoat: 1, side: THREE.DoubleSide })); bowl.add(b);
+  const r = new THREE.Mesh(new THREE.TorusGeometry(.765, .022, 8, 48), PHY({ color: 0xF26B8F, roughness: .2, clearcoat: 1 })); r.rotation.x = Math.PI / 2; r.position.y = .4; bowl.add(r);
+  const pateM = new THREE.MeshStandardMaterial({ color: 0xB97850, roughness: .75, bumpMap: noiseTex(128, 11, 3), bumpScale: 3 });
+  const p = new THREE.Mesh(new THREE.SphereGeometry(.68, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), pateM); p.scale.y = .42; p.position.y = .14; bowl.add(p); bowl.userData.pate = p;
+  for (let i = 0; i < 7; i++) { const c = new THREE.Mesh(new THREE.DodecahedronGeometry(.07 + hash(i) * .05, 0), pateM); c.position.set(Math.cos(i * 2.2) * .3, .38 + hash(i + 3) * .04, Math.sin(i * 2.2) * .3); bowl.add(c); }
+  const lbl = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#F26B8F'; g.font = '800 46px "Baloo 2"'; g.textAlign = 'center'; g.fillText('BÉ CAM', w / 2, 50); });
+  const tag = new THREE.Mesh(new THREE.CylinderGeometry(.705, .66, .18, 48, 1, true, -.6, 1.2), new THREE.MeshBasicMaterial({ map: lbl, transparent: true })); tag.position.y = .22; tag.rotation.y = Math.PI / 2; bowl.add(tag);
+  bowl.traverse(o => o.castShadow = true); shine(bowl, 1); scene.add(bowl);
 }
-// gương đứng
+// ---------- gương đứng khung gỗ ----------
 const mirror = new THREE.Group(); {
-  const refl = new Reflector(new THREE.PlaneGeometry(2.2, 3.0), { textureWidth: 512, textureHeight: 700, color: 0xDDE6EE }); refl.position.y = 1.75; mirror.add(refl);
-  const fr = soft(0xE9B97A, .6);
-  for (const [w, h, x, y] of [[2.5, .18, 0, 3.3], [2.5, .18, 0, .2], [.18, 3.2, -1.17, 1.75], [.18, 3.2, 1.17, 1.75]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .14), fr); m.position.set(x, y, 0); m.castShadow = true; mirror.add(m); }
+  const refl = new Reflector(new THREE.PlaneGeometry(2.2, 3.0), { textureWidth: 640, textureHeight: 880, color: 0xE6EEF2 }); refl.position.y = 1.75; mirror.add(refl);
+  const fr = PHY({ color: 0xD9A066, roughness: .45, clearcoat: .5, map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d9a066'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(120,70,30,${.08 + hash(i) * .12})`; g.lineWidth = 1 + hash(i + 2) * 3; g.beginPath(); g.moveTo(0, hash(i) * h); g.bezierCurveTo(w * .3, hash(i + 1) * h, w * .6, hash(i + 4) * h, w, hash(i + 5) * h); g.stroke(); } }) });
+  for (const [w, h, x, y] of [[2.56, .2, 0, 3.32], [2.56, .2, 0, .18], [.2, 3.3, -1.18, 1.75], [.2, 3.3, 1.18, 1.75]]) { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, .16, 3, .05), fr); m.position.set(x, y, 0); m.castShadow = true; mirror.add(m); }
   const back = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.2, .05), fr); back.position.set(0, 1.75, -.08); mirror.add(back);
-  scene.add(mirror);
+  for (const x of [-.9, .9]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.16, .16, 1.1), fr); leg.position.set(x, .08, -.5); mirror.add(leg); }
+  shine(mirror, .7); scene.add(mirror);
+}
+// ---------- phòng khám ca đêm: cửa sổ trời đêm, biển logo, đồng hồ, đèn bàn ----------
+const night = new THREE.Group(); {
+  const nt = canvasTex(512, 400, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0c1633'); gr.addColorStop(1, '#2a3a6a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${.3 + hash(i) * .7})`; g.beginPath(); g.arc(hash(i + 1) * w, hash(i + 2) * h * .6, .6 + hash(i + 3) * 1.6, 0, 7); g.fill(); }
+    g.fillStyle = '#FFF4C8'; g.shadowColor = '#FFF4C8'; g.shadowBlur = 30; g.beginPath(); g.arc(380, 90, 34, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#0c1633'; g.beginPath(); g.arc(395, 80, 30, 0, 7); g.fill();
+    for (let i = 0; i < 9; i++) { const bx = i * 60 - 10, bh = 90 + hash(i + 7) * 120; g.fillStyle = '#141d3a'; g.fillRect(bx, h - bh, 52, bh); for (let k = 0; k < 14; k++) if (hash(i * 20 + k) > .55) { g.fillStyle = 'rgba(255,214,140,.9)'; g.fillRect(bx + 6 + (k % 3) * 15, h - bh + 12 + Math.floor(k / 3) * 22, 8, 10); } } });
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.2), new THREE.MeshBasicMaterial({ map: nt })); win.position.set(-3.6, 3.6, -5.705); night.add(win);
+  const sign = new THREE.Group();
+  const board = new THREE.Mesh(new RoundedBoxGeometry(1.86, 1.86, .1, 4, .06), PHY({ color: 0x5B2468, roughness: .35, clearcoat: .8 })); sign.add(board);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshStandardMaterial({ map: LOGO, roughness: .5, emissive: 0xffffff, emissiveMap: LOGO, emissiveIntensity: .35 })); face.position.z = .056; sign.add(face);
+  const acr = new THREE.Mesh(new THREE.PlaneGeometry(1.74, 1.74), PHY({ color: 0xffffff, roughness: .02, transmission: 1, thickness: .02, clearcoat: 1, transparent: true })); acr.position.z = .075; sign.add(acr);
+  for (const [x, y] of [[-.8, .8], [.8, .8], [-.8, -.8], [.8, -.8]]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .06, 12), PHY({ color: 0xDDE2E8, metalness: 1, roughness: .2 })); s.rotation.x = Math.PI / 2; s.position.set(x, y, .09); sign.add(s); }
+  sign.position.set(-1.05, 3.45, -5.6); shine(sign, .8); night.add(sign);
+  const clk = new THREE.Group(); const cb = new THREE.Mesh(new RoundedBoxGeometry(.9, .36, .08, 3, .04), PHY({ color: 0x1a1d24, roughness: .3, clearcoat: 1 })); clk.add(cb);
+  const ct = canvasTex(256, 96, (g, w, h) => { g.fillStyle = '#0a0c10'; g.fillRect(0, 0, w, h); g.fillStyle = '#FF6A5A'; g.font = '700 70px "Be Vietnam Pro"'; g.textAlign = 'center'; g.fillText('02:17', w / 2, 74); });
+  const cf = new THREE.Mesh(new THREE.PlaneGeometry(.8, .28), new THREE.MeshBasicMaterial({ map: ct })); cf.material.color.setScalar(1.5); cf.position.z = .045; clk.add(cf); clk.position.set(2.9, 5.2, -5.62); night.add(clk);
+  const lamp = new THREE.PointLight(0xFFD49A, 18, 11, 1.6); lamp.position.set(2.2, 3.6, 1.4); night.add(lamp);
+  const rim = new THREE.SpotLight(0x8FB4FF, 30, 14, .6, .6, 1.2); rim.position.set(-3.5, 4.5, -3); rim.target.position.set(0, 1.6, -.3); night.add(rim, rim.target);
+  locs.vet.group.add(night); locs.vet.group.traverse(o => { if (o.isPointLight && o !== lamp) o.intensity = 7; });
 }
 // khiên vàng "áo giáp vô hình"
 const shieldMat = new THREE.ShaderMaterial({
@@ -129,10 +218,11 @@ const shieldMat = new THREE.ShaderMaterial({
   fragmentShader: 'uniform float uS,uT; uniform vec3 uCol; varying vec3 vN; varying vec3 vP; varying vec3 vV; void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))); float rim=pow(f,2.2); float hex=.5+.5*sin(vP.y*9.+uT*1.5)*sin(vP.x*9.)*sin(vP.z*9.); float a=(rim*.85+.07+hex*.06*rim)*uS; gl_FragColor=vec4(uCol*(1.+rim*.6),clamp(a,0.,.9)); }'
 });
 const shield = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 36), shieldMat); scene.add(shield);
-const sparks = Array.from({ length: 30 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFFE27A })); scene.add(m); return m; });
-const milk = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), new THREE.MeshBasicMaterial({ color: 0xFFF6DA, transparent: true })); scene.add(m); return m; });
+const sparks = Array.from({ length: 30 }, () => glowSprite(2.2, 1.9, 1, .3));
+const milk = Array.from({ length: 12 }, () => glowSprite(1.4, 1.3, 1.1, .28));
 
-const optional = [world.box, K.root, mama.root, glove, sen, syringe, syringe.userData.glint, carrier, car, bowl, mirror, shield, nest, ...zs, ...qs, ...hearts, ...stars, ...sparks, ...milk,
+
+const optional = [BURST, world.box, K.root, mama.root, glove, sen, syringe, syringe.userData.glint, carrier, car, bowl, mirror, shield, nest, ...zs, ...qs, ...hearts, ...stars, ...sparks, ...milk,
   W_CACH, W_TACH, W_BIN, W_VU, W_8, W_MUI, W_NHAC, W_PATE];
 
 // ---------- helpers ----------
@@ -149,7 +239,7 @@ function showHearts(t, c, n = 5, s = 1) { for (let i = 0; i < n; i++) { const h 
 function sparkle(t, c, r, n = 20, sz = 1) { for (let i = 0; i < n; i++) { const s = sparks[i]; s.visible = true; const a = hash(i) * 6.28 + t * (.4 + hash(i + 9) * .6), h = (t * .3 + hash(i + 3)) % 1; s.position.set(c[0] + Math.cos(a) * r * (.6 + hash(i + 5) * .5), c[1] + (h - .3) * r * 1.4, c[2] + Math.sin(a) * r * (.6 + hash(i + 5) * .5)); s.scale.setScalar((1 - Math.abs(h - .5) * 2) * sz + .2); } }
 function dizzy(t, c, r = .5, k = 1) { stars.forEach((s, i) => { const a = t * 4 + i * 1.257; setW(s, c[0] + Math.cos(a) * r, c[1] + Math.sin(a * 2) * .06, c[2] + Math.sin(a) * r, k * .8); }); }
 const setShield = (v, t, sc = 1, dy = 0) => { shield.visible = v > .01; shieldMat.uniforms.uS.value = v; shieldMat.uniforms.uT.value = t; const rp = K.root.position; shield.position.set(rp.x, rp.y + .95 * sc + dy, rp.z + .05); shield.scale.setScalar(1.25 * sc); };
-function placeHand(h, x, y, z, ry, rx = 0, s = .9) { h.visible = true; h.scale.setScalar(s); h.position.set(x, y, z); h.rotation.set(rx, ry, 0); }
+function placeHand(h, x, y, z, ry, rx = 0, s = .9, c = null) { h.visible = true; if (c !== null) h.userData.curl(c); h.quaternion.identity(); h.scale.setScalar(s); h.position.set(x, y, z); h.rotation.set(rx, ry, 0); }
 function placeSyringe(x, y, z, ry, rx = 0, s = 1) { syringe.visible = true; syringe.position.set(x, y, z); syringe.rotation.set(rx, ry, 0); syringe.scale.setScalar(s); }
 
 let curBeat = null, curT = 0, CAM = null, LID = 0, BLUR = 0, FLASH = 0;
@@ -251,7 +341,8 @@ shot('box', (lt, p, t) => {
     const cu = lt - clack; door.rotation.y = -2.9 * (1 - sstep(0, .18, cu)) + Math.sin(cu * 30) * .05 * Math.exp(-cu * 6);
     K.root.visible = false; carrier.position.set(.8, 0, -.6); carrier.rotation.set(0, 0, 0);
     cam([.8, .7 * cs, -.6 - .15 * cs], [.8, .65 * cs, 3], 62, Math.exp(-cu * 5) * .05);
-    setW(W_CACH, .8, 1.25 * cs, -.6 + 1.6 * cs, ease(clamp(cu / .12)) * (1 + .1 * Math.sin(cu * 20) * Math.exp(-cu * 4)) * .32, -.1);
+    const kc = ease(clamp(cu / .12)); setW(W_CACH, .8, 1.25 * cs, -.6 + 1.6 * cs, kc * (1 + .1 * Math.sin(cu * 20) * Math.exp(-cu * 4)) * .32, -.1);
+    setW(BURST, .8, 1.2 * cs, -.6 + 1.6 * cs, kc * .9 * Math.exp(-cu * 1.2), cu * .5);
     sen.visible = true; placeHand(sen, .8 + .45, .9, 1.9 - sstep(0, .3, cu) * .3, Math.PI, .1, .6);
   }
 });
@@ -284,7 +375,7 @@ shot('vet', (lt, p, t) => {
   K.root.visible = true;
   const tay = cl(/^tay$/, 0, 1.6), lost = cl(/^chẳng$/, 0, 5.5);
   K.animate(t, { x: 0, y: TBL, z: -.3, scale: .8, sit: 1, h: .15, look: [lerp(.45, 0, sstep(lost - .5, lost, lt)) + Math.sin(t * 1.6) * .15, -.15, .25 * sstep(lost, lost + .4, lt)], eye: 1.1, ear: .3, wag: 1.5, tailAmp: .3 });
-  const wave = on(/^tay$/, 0, .4); placeHand(glove, 2.2 - wave * .4, 2.6 + Math.sin(t * 7) * .12 * wave, .3, -Math.PI / 2 + .3, -.4, .8);
+  const wave = on(/^tay$/, 0, .4); placeHand(glove, lerp(2.4, .95, wave), 2.2 + wave * .35, .2, -.6, -Math.PI / 2 + .15, .5, .08); glove.rotation.z = Math.sin(t * 9) * .3 * wave;
   const ws = [[W_8, /^tám$/, [-.55, 2.45]], [W_MUI, /^mũi$/, [.55, 2.7]], [W_NHAC, /^nhắc$/, [-.1, 2.95]]];
   const gone = sstep(lost - .1, lost + .3, lt);
   ws.forEach(([w, re, [x, y]], i) => { const k = on(re, 0, .25); const a = t * 1.3 + i * 2.1, r = .3 * gone; setW(w, x * (1 - gone) + Math.cos(a) * r, y + Math.sin(t * 2 + i) * .06 - gone * .4, .3, k * (1 - gone) * .9, Math.sin(t * 2 + i) * .08); });
@@ -301,14 +392,14 @@ shot('poke', (lt, p, t) => {
   const up = sstep(que - .3, que + .5, lt), gone = sstep(tach + .5, tach + 1.0, lt);
   if (lt < nham - .1) {
     // POV thấp nhìn lên kim
-    placeSyringe(.3, 3.3 + (1 - up) * 1.5, .2, -Math.PI / 2 + .3, -1.1, .75); placeHand(glove, .5, 3.3 + (1 - up) * 1.5 + .2, .2 - 1.0, 0, -1.1, .65);
+    placeSyringe(.3, 3.3 + (1 - up) * 1.5, .2, -Math.PI / 2 + .3, -1.1, .75); gripSyringe(glove, .62);
     const g = syringe.userData.glint; setW(g, .3, 3.3 + (1 - up) * 1.5 + .85, .6, pulse(lt, que + .4, que + 1.0, .15) * (1 + .3 * Math.sin(t * 20)) * .9);
-    cam([.05, 1.55, 1.6], [.3, 3.1, .3], 55);
+    cam([.1, 1.35, 2.6], [.3, 3.15, .2], 52);
   } else {
-    placeSyringe(-1.1 + gone * 1.5, 2.15 + gone * 2, -.5, Math.PI / 2 - .2, 0, .8); placeHand(glove, -2.1 + gone * 1.5, 2.15 + gone * 2, -.6, Math.PI / 2 - .2, 0, .8);
+    placeSyringe(-1.1 + gone * 1.5, 2.15 + gone * 2, -.5, Math.PI / 2 - .2, 0, .8); gripSyringe(glove, .62);
     const ce = sstep(ua - .2, ua + .3, lt);
     camLerp([[.45, 2.05, 2.6], [0, 1.85, -.3]], [[.9, 2.1, 3.8], [-.1, 1.95, -.3]], ce, 34, pulse(lt, tach, tach + .25, .05) * .04);
-    setW(W_TACH, -.1, 2.6, -.1, pulse(lt, tach, tach + 1.0, .08) * .4, -.15);
+    setW(W_TACH, -.1, 2.6, -.1, pulse(lt, tach, tach + 1.0, .08) * .4, -.15); setW(BURST, -.1, 2.6, -.12, pulse(lt, tach, tach + .9, .06) * 1.3, t * .4);
     if (lt > ua) setW(qs[0], .55, 2.35 + Math.sin(t * 3) * .05, -.2, sstep(ua, ua + .2, lt) * .42);
   }
 });
@@ -354,7 +445,7 @@ shot('outro', (lt, p, t) => {
   K.animate(t, { ...m, scale: .9, sit, look: [0, -.08, .25 * sit], mouth: lt > 2.5 && lt < 4.2 && ((lt * 4) % 1) < .55, wag: 4, tailUp: .7, bob: m.w ? Math.abs(Math.sin(m.ph)) * .06 : 0, paw: pulse(lt, 3.5, 5.5, .3), wave: 1 });
   cam([0, 1.1, 6.4], [0, 1.0, 1.2], 36);
   showHearts(t, [kpos().x, 2.4, kpos().z], lt > 3 ? 5 : 0, .8);
-  $('end').style.opacity = sstep(.35, .5, p); $('note').style.opacity = sstep(.5, .62, p);
+  $('end').style.opacity = sstep(.35, .5, p); $('note').style.opacity = sstep(.5, .62, p); $('endlogo').style.opacity = sstep(.45, .58, p); $('endlogo').style.transform = `translateX(-50%) scale(${.8 + .2 * sstep(.45, .6, p)})`;
 });
 
 // ---------- dòng thời gian ----------
@@ -373,9 +464,11 @@ window.renderAt = (t) => {
   for (const k in locs) locs[k].group.visible = k === loc;
   const LC = loc === 'room' ? { bg: 0xDDE8D6, fog: [0xE6E4CF, 26, 60], keyCol: 0xFFE1B8, keyI: 3.0, hemi: [0xFFF3E0, 0xC9A57A, 1.1] } : locs[loc];
   scene.background.set(LC.bg); scene.fog.color.set(LC.fog[0]); scene.fog.near = LC.fog[1]; scene.fog.far = LC.fog[2];
-  key.color.set(LC.keyCol); key.intensity = LC.keyI; hemi.color.set(LC.hemi[0]); hemi.groundColor.set(LC.hemi[1]); hemi.intensity = LC.hemi[2];
+  key.color.set(LC.keyCol); key.intensity = LC.keyI; hemi.color.set(LC.hemi[0]); hemi.groundColor.set(LC.hemi[1]); hemi.intensity = LC.hemi[2]; fill.intensity = .7;
+  if (loc === 'vet') { key.color.set(0xC4D4FF); key.intensity = 1.5; hemi.color.set(0xAFC0E8); hemi.groundColor.set(0x4a4660); hemi.intensity = .75; fill.intensity = .35; scene.background.set(0x1b2238); }
+  $('wm').style.opacity = b.shot === 'outro' ? 0 : .92;
   yarn.position.copy(yarn.userData.base); yarn.rotation.set(0, 0, 0); yarn.scale.setScalar(1); carrier.scale.setScalar(1); carrier.rotation.set(0, 0, 0); door.rotation.set(0, 0, 0);
-  $('end').style.opacity = 0; $('note').style.opacity = 0;
+  $('end').style.opacity = 0; $('note').style.opacity = 0; $('endlogo').style.opacity = 0;
   CAM = null; LID = 0; BLUR = 0;
   const lt = t - s0, p = clamp(lt / (e0 - s0));
   curBeat = b; curT = t;
