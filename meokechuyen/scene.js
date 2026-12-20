@@ -445,7 +445,7 @@ shot('outro', (lt, p, t) => {
   K.animate(t, { ...m, scale: .9, sit, look: [0, -.08, .25 * sit], mouth: lt > 2.5 && lt < 4.2 && ((lt * 4) % 1) < .55, wag: 4, tailUp: .7, bob: m.w ? Math.abs(Math.sin(m.ph)) * .06 : 0, paw: pulse(lt, 3.5, 5.5, .3), wave: 1 });
   cam([0, 1.1, 6.4], [0, 1.0, 1.2], 36);
   showHearts(t, [kpos().x, 2.4, kpos().z], lt > 3 ? 5 : 0, .8);
-  $('end').style.opacity = sstep(.35, .5, p); $('note').style.opacity = sstep(.5, .62, p); $('endlogo').style.opacity = sstep(.45, .58, p); $('endlogo').style.transform = `translateX(-50%) scale(${.8 + .2 * sstep(.45, .6, p)})`;
+  $('end').style.opacity = sstep(.35, .5, p); $('note').style.opacity = sstep(.5, .62, p);
 });
 
 // ---------- dòng thời gian ----------
@@ -466,9 +466,8 @@ window.renderAt = (t) => {
   scene.background.set(LC.bg); scene.fog.color.set(LC.fog[0]); scene.fog.near = LC.fog[1]; scene.fog.far = LC.fog[2];
   key.color.set(LC.keyCol); key.intensity = LC.keyI; hemi.color.set(LC.hemi[0]); hemi.groundColor.set(LC.hemi[1]); hemi.intensity = LC.hemi[2]; fill.intensity = .7;
   if (loc === 'vet') { key.color.set(0xC4D4FF); key.intensity = 1.5; hemi.color.set(0xAFC0E8); hemi.groundColor.set(0x4a4660); hemi.intensity = .75; fill.intensity = .35; scene.background.set(0x1b2238); }
-  $('wm').style.opacity = b.shot === 'outro' ? 0 : .92;
   yarn.position.copy(yarn.userData.base); yarn.rotation.set(0, 0, 0); yarn.scale.setScalar(1); carrier.scale.setScalar(1); carrier.rotation.set(0, 0, 0); door.rotation.set(0, 0, 0);
-  $('end').style.opacity = 0; $('note').style.opacity = 0; $('endlogo').style.opacity = 0;
+  $('end').style.opacity = 0; $('note').style.opacity = 0;
   CAM = null; LID = 0; BLUR = 0;
   const lt = t - s0, p = clamp(lt / (e0 - s0));
   curBeat = b; curT = t;
