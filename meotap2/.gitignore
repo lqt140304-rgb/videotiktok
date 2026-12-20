@@ -1,0 +1,7 @@
+frames/
+node_modules/
+logs/
+build/v_*.npy
+build/tts.log
+build/final_1080.mp4
+node_modules/playwright

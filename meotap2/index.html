@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Bé Cam tập 2</title>
+<style>
+@font-face{font-family:"Baloo 2";src:url(fonts/Baloo2-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Bold.ttf);font-weight:700}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Bold.ttf);font-weight:600}
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#chip{position:absolute;top:9.5vh;left:50%;transform:translateX(-50%);background:rgba(40,52,60,.78);color:#fff;font-family:"Be Vietnam Pro";font-weight:700;
+  padding:.9vh 4vw;border-radius:99px;font-size:3.9vw;white-space:nowrap;opacity:0}
+#cap{position:absolute;bottom:17vh;width:100%;text-align:center;color:#FFF6DC;font-family:"Baloo 2";font-weight:800;font-size:10.5vw;line-height:1.1;
+  -webkit-text-stroke:1vw #3b2a1a;paint-order:stroke fill;text-shadow:0 .6vw 0 #3b2a1a;opacity:0}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 70% at 50% 48%,rgba(0,0,0,0) 55%,rgba(25,12,4,.34) 100%);z-index:2}
+#end{position:absolute;top:17vh;width:100%;text-align:center;color:#fff;font-family:"Baloo 2";font-weight:800;font-size:8.4vw;line-height:1.15;opacity:0;z-index:3;
+  -webkit-text-stroke:1vw #3b2a1a;paint-order:stroke fill;text-shadow:0 .6vw 0 #3b2a1a}
+#tap3{position:absolute;top:24vh;width:100%;text-align:center;color:#FFD23F;font-family:"Baloo 2";font-weight:800;font-size:12vw;opacity:0;z-index:3;
+  -webkit-text-stroke:1.1vw #3b2a1a;paint-order:stroke fill;text-shadow:0 .7vw 0 #3b2a1a}
+</style></head>
+<body><div id="stage"><canvas id="c"></canvas>
+<div id="vig"></div>
+<div id="chip"></div><div id="cap"></div>
+<div id="end">Mèo nhà cậu đang<br>“quản lý” cậu<br>kiểu gì?</div>
+<div id="tap3">TẬP 3: ???</div>
+</div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="scene.js"></script>
+</body></html>

@@ -1,0 +1,13 @@
+{"beats":[
+{"id":"hook","shot":"hook","speed":1.12,"gap":0.3,"tagged":"[smug] Nhà này có hai chủ. Một là tớ. Hai là người tớ cho ở nhờ, tên là Sen."},
+{"id":"cup","shot":"cup","speed":1.12,"gap":0.3,"tagged":"[proud] Luật nhà do tớ đặt. Cốc để mép bàn… là cốc của trọng lực. [innocent] Không phải tớ đâu. Là trọng lực."},
+{"id":"laptop","shot":"laptop","speed":1.12,"gap":0.3,"tagged":"[cheeky] Sen hay nhìn cái hộp phát sáng hơn nhìn tớ. Nên tớ ngồi lên nó. [satisfied] Hết sáng."},
+{"id":"chair","shot":"chair","speed":1.12,"gap":0.3,"tagged":"[casual] Ghế Sen vừa đứng dậy? Còn ấm. [smug] Của tớ."},
+{"id":"dot","shot":"dot","speed":1.08,"gap":0.35,"tagged":"[dramatic] Nhưng nhà này có một kẻ thù. [whispers] Cái chấm đỏ."},
+{"id":"chase","shot":"chase","speed":1.15,"gap":0.6,"tagged":"[determined] Tớ đuổi nó khắp nhà. Lên tường. Xuống sàn. Chui gầm ghế. [frustrated] Không bao giờ bắt được!"},
+{"id":"night","shot":"night","speed":0.95,"gap":0.8,"pause":0.45,"tagged":"[thoughtful] Tối đó Sen về muộn. Mặt buồn xo. [softly] Hình như Sen cũng đang đuổi một cái chấm đỏ… tên là công việc."},
+{"id":"deep","shot":"deep","speed":0.92,"gap":0.9,"pause":0.55,"tagged":"[gently] Tớ không bắt được chấm đỏ. Nhưng tớ biết một chuyện: có những thứ đuổi mãi không tới… [warmly] còn có những thứ, chỉ cần ngồi yên là có."},
+{"id":"lap","shot":"lap","speed":0.95,"gap":0.6,"pause":0.4,"tagged":"[content] Thế là tớ trèo lên đùi Sen. Ngồi yên. Rừ rừ."},
+{"id":"end","shot":"end","speed":1.12,"gap":0.3,"tagged":"[smug] Sen cười rồi kìa. Thấy chưa, tớ mới là chủ nhà này. [cheeky] Mai tớ đẩy cốc tiếp."},
+{"id":"outro","shot":"outro","speed":1.1,"gap":0.3,"tagged":"[cheerful] Mèo nhà cậu đang quản lý cậu kiểu gì? Kể tớ nghe với!"}
+]}
