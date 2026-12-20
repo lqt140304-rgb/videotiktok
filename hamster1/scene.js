@@ -335,7 +335,7 @@ const SHOTS = {
     return { preset: 'morning', cam: { p: cp, l, f: 50 }, focus: p.clone().setY(.5), rad: 3 };
   } },
   s17: { size: 'TC/TrC (chia đôi)', move: 'trượt ngang cả hai nửa', split: true, run(t, lt, u) { return null; } },
-  s18: { size: 'TC→CC', move: 'đẩy vào rất chậm → cận tay đưa hạt (cận 3)', run(t, lt, u) {
+  s18: { size: 'TrC→CC', move: 'đẩy vào rất chậm → cận tay đưa hạt (cận 3)', run(t, lt, u) {
     placeCage(CAGE_AT.cab.p, CAGE_AT.cab.r);
     const lb = LN('s18', 1), wake = ss(LN('s18', 0).e - .2, lb.s - .4, t), offer = ss(lb.s - .8, lb.s + .2, t), take = ss(W_('s18', 1, 'đây') - .2, W_('s18', 1, 'đây') + .3, t);
     const seedAt = CW(.02, BED + .055, .2);
@@ -350,8 +350,8 @@ const SHOTS = {
     ov('lesson', lb.s + .3, SCN.s18.end + .2, t, '🌇 Chơi với bé khi bé <b>tự thức dậy</b>', { s: .9 });
     const cc = ss(SCN.s18.end - 2.2, SCN.s18.end - .5, t), k = Math.pow(clamp(lt / (SCN.s18.end - SCN.s18.start)), 1.3);
     const target = CW(.03, BED + .08, .18);
-    const pfar = V3(1.6, 1.25, 2.4), pnear = V3(-1.1, .95, 1.7);
-    const p = P(P(pfar, pnear, k), CW(.15, BED + .15, -.06), cc), l = P(P(V3(-2.9, .6, .9), target, k), target, cc);
+    const pfar = CW(-2.0, .8, .75), pnear = CW(-1.35, .62, .5), pctl = CW(-.5, .42, .02), pcc = CW(.15, BED + .15, -.06);
+    const pw = P(pfar, pnear, k), p = pw.clone().multiplyScalar((1 - cc) ** 2).addScaledVector(pctl, 2 * cc * (1 - cc)).addScaledVector(pcc, cc * cc), l = P(P(V3(-2.9, .6, .9), target, k), target, cc);
     return { preset: 'sunset', cam: { p, l, f: lerp(40, 38, cc) }, focus: CW(0, .2, 0), rad: 2.8 };
   } },
   s19: { size: 'CC→TC', move: 'cận nháy mắt (cận 4) → kéo ra + cẩu lên góc cao', run(t, lt, u) {

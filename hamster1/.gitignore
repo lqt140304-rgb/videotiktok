@@ -5,3 +5,5 @@ build/*.wav
 build/*.npy
 out/*.png
 *.log
+frames*/
+out/*.mp4
