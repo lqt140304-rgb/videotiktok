@@ -17,7 +17,7 @@ function geometry() {
     const cheekW = ss(.25, .08, Math.hypot(ax - .38, y - .62, z - .62)) * .7;
     const ear = ss(.16, .1, Math.hypot(ax - H.ear.c[0], y - H.ear.c[1], (z - H.ear.c[2]) * .6));
     const earIn = ear * ss(0, .5, nz) * ss(.12, .05, Math.hypot(ax - H.ear.c[0], y - H.ear.c[1]));
-    const paw = 0;
+    const paw = ss(.07, .02, y) * ss(.16, .07, Math.hypot(ax - H.hind.b[0], (z - H.hind.b[2]) * .8));
     const stripe = ss(.6, .95, Math.sin(x * 7 + y * 2) * .5 + .5) * top * .15;
     c.copy(CREAM).lerp(BACK, clamp(top * .85 + stripe + spk * .05)).lerp(WHITE, clamp(Math.max(belly, muzzle, cheekW)));
     c.lerp(DARKP, ear * (1 - earIn) * .35).lerp(PINK, clamp(earIn * 1.4)).lerp(PINK, clamp(paw * .85));
@@ -134,12 +134,17 @@ export function makeHamster() {
   const padM = new THREE.MeshPhysicalMaterial({ color: 0xF6A9B4, roughness: .45, sheen: .6, sheenColor: new THREE.Color(0xFFD0D8) });
   const paws = {}, hinds = {};
   // MỘT mẫu chân dùng cho cả 4 chân: ống chân lông ngắn + bàn chân tròn, đệm hồng + 4 ngón hồng
+  // tay trước dùng CHUNG lớp lông shell của thân (giống hệt chân sau): lông kem trắng, đế hồng trụi lông ở dưới
+  function furGeo(g, pink) {
+    const p = g.attributes.position, n = g.attributes.normal, N = p.count, col = new Float32Array(N * 3), fl = new Float32Array(N), c = new THREE.Color();
+    for (let i = 0; i < N; i++) { const pk = pink(p.getX(i), p.getY(i), p.getZ(i)); c.copy(WHITE).lerp(CREAM, .25).lerp(PINK, pk * .85); col.set([c.r, c.g, c.b], i * 3); fl[i] = clamp(.75 - .7 * pk, .12, 1); }
+    g.setAttribute('restPos', p.clone()); g.setAttribute('restN', n.clone()); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('furLen', new THREE.BufferAttribute(fl, 1)); return g;
+  }
+  const shellGroup = (g, parent) => { const o = new THREE.Group(); for (let i = 0; i <= SHELLS; i++) { const m = new THREE.Mesh(g, shellMats[i]); m.castShadow = i === 0; m.receiveShadow = true; o.add(m); } parent.add(o); return o; };
   function mkLimb(sc) {
-    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(.07 * sc, .12 * sc, 8, 16), armFur); fore.castShadow = true; b.body.add(fore);
+    const fore = shellGroup(furGeo(new THREE.CapsuleGeometry(.068 * sc, .12 * sc, 8, 16), () => 0), b.body);
     const hand = new THREE.Group(); hand.scale.setScalar(sc); b.body.add(hand);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(.07, 18, 14), armFur); ball.scale.set(1, .85, .9); ball.castShadow = true; hand.add(ball);
-    const palm = new THREE.Mesh(new THREE.SphereGeometry(.04, 14, 10), padM); palm.scale.set(1.1, .45, .8); palm.position.set(0, -.045, .03); hand.add(palm);
-    for (let i = 0; i < 4; i++) { const a = (i - 1.5) * .45, toe = new THREE.Mesh(new THREE.SphereGeometry(.017, 10, 8), padM); toe.position.set(Math.sin(a) * .05, -.06, .03 + Math.cos(a) * .02); hand.add(toe); }
+    const ball = shellGroup(furGeo(new THREE.SphereGeometry(.072, 22, 16), (x, y, z) => ss(-.035, -.062, y)), hand); ball.scale.set(1, .85, .92);
     return { fore, hand, sc };
   }
   function poseLimb(P, Sh, tg) {
@@ -150,8 +155,6 @@ export function makeHamster() {
   const BC0 = H.body.c, bl = (x, y, z) => new THREE.Vector3(x - BC0[0], y - BC0[1], z - BC0[2]);
   for (const [k, s] of [['L', -1], ['R', 1]]) {
     const { fore, hand } = mkLimb(1);
-    const hl = mkLimb(1.2); // chân sau: cùng mẫu, to hơn chút
-    hinds[k] = { ...hl, S: bl(s * .34, .2, -.34), R: bl(s * .38, .07, -.16), Sst: bl(s * .34, .14, -.05), Rst: bl(s * .38, -.12, .2) };
     paws[k] = { fore, hand, S: bl(s * .22, .26, .5), SM: bl(s * .2, .4, .82), SC: bl(s * .2, .3, .72), R: bl(s * .24, .07, .72), M: bl(s * .13, .5, 1.07), C: bl(-s * .03, .22, .93), Cu: bl(s * .18, .12, .66) };
   }
   // đồ cầm tay: gắn ở giữa hai bàn tay
@@ -188,9 +191,7 @@ export function makeHamster() {
         tg.lerp(P.Cu, curl).lerp(P.C, cross).lerp(P.M, raise);
         const Sh = P.S.clone().lerp(P.SC, cross).lerp(P.SM, raise);
         poseLimb(P, Sh, tg);
-        // chân sau: chống đất dưới mông, bước đối pha tay trước; đứng 2 chân thì bàn chân vẫn ở đất
-        const Q = hinds[k], hs = Q.S.clone().lerp(Q.Sst, stand), hr = Q.R.clone().lerp(Q.Rst, stand).add(new THREE.Vector3(0, Math.max(0, -sw) * .07, -sw * .1)).lerp(Q.S.clone().add(new THREE.Vector3(0, -.06, .12)), curl * .5);
-        poseLimb(Q, hs, hr);
+        b['h' + k].rotation.set(-sw * .9 + stand * .8 - curl * .3, 0, 0);
       }
       b.tail.rotation.set(Math.sin(t * 6) * .2 * w, 0, 0);
       // mắt
