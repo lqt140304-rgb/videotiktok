@@ -1,0 +1,317 @@
+{
+ "sfx": [
+  {
+   "n": "pop",
+   "t": 2.716,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "whoosh",
+   "t": 10.572,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "xray",
+   "t": 16.912,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "paper",
+   "t": 29.832,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "pop",
+   "t": 30.532,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "stuff",
+   "t": 34.618,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "stuff",
+   "t": 35.144,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "stuff",
+   "t": 35.407,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "stuff",
+   "t": 35.889,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "stuff",
+   "t": 36.352,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "tenten",
+   "t": 41.684,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "seeds",
+   "t": 44.651,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "pop",
+   "t": 46.527,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "sniff",
+   "t": 47.7,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "lid",
+   "t": 57.369,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "plop",
+   "t": 58.019,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "knock",
+   "t": 61.171,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "knock",
+   "t": 61.33,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "knock",
+   "t": 61.808,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "bite",
+   "t": 68.517,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "pop",
+   "t": 74.038,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "wheel",
+   "t": 82.221,
+   "d": 2.7950000000000017,
+   "v": 1
+  },
+  {
+   "n": "dig",
+   "t": 80.12,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "wheel",
+   "t": 85.016,
+   "d": 2.5,
+   "v": 0.35
+  },
+  {
+   "n": "pop",
+   "t": 89.742,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "wheel",
+   "t": 92.838,
+   "d": 5.782999999999992,
+   "v": 0.25
+  },
+  {
+   "n": "sparkle",
+   "t": 103.465,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "puff",
+   "t": 106.468,
+   "d": 0,
+   "v": 1
+  },
+  {
+   "n": "ding",
+   "t": 109.419,
+   "d": 0,
+   "v": 1
+  }
+ ],
+ "music": {
+  "part3": 92.638,
+  "end": 116.926
+ },
+ "shots": [
+  {
+   "id": "s01",
+   "start": 0,
+   "end": 3.837,
+   "size": "TC",
+   "move": "cẩu xuống (từ trần)"
+  },
+  {
+   "id": "s02",
+   "start": 3.837,
+   "end": 7.517,
+   "size": "TrC",
+   "move": "trượt ngang qua vai Sen"
+  },
+  {
+   "id": "s03",
+   "start": 7.517,
+   "end": 10.472,
+   "size": "TrC",
+   "move": "đẩy vào (góc thấp trong lồng)"
+  },
+  {
+   "id": "s04",
+   "start": 10.472,
+   "end": 15.14,
+   "size": "TC",
+   "move": "lia theo Sen chạy"
+  },
+  {
+   "id": "s05",
+   "start": 15.14,
+   "end": 22.222,
+   "size": "TrC",
+   "move": "bay vòng nửa vòng quanh Bánh Bao"
+  },
+  {
+   "id": "s06",
+   "start": 22.222,
+   "end": 30.859,
+   "size": "TrC",
+   "move": "đẩy vào Sen ngồi bệt"
+  },
+  {
+   "id": "s07",
+   "start": 30.859,
+   "end": 37.034,
+   "size": "TC→CC",
+   "move": "trượt ngang ngang tầm chuột → đẩy vào cận (cận 1)"
+  },
+  {
+   "id": "s08",
+   "start": 37.034,
+   "end": 42.394,
+   "size": "TC",
+   "move": "kéo ra từ trên nóc nhìn xuống"
+  },
+  {
+   "id": "s09",
+   "start": 42.394,
+   "end": 47.5,
+   "size": "TrC",
+   "move": "cẩu lên (từ trong nhà gỗ nhìn ra)"
+  },
+  {
+   "id": "s10",
+   "start": 47.5,
+   "end": 51.89,
+   "size": "TrC",
+   "move": "đẩy vào qua vai Sen"
+  },
+  {
+   "id": "s11",
+   "start": 51.89,
+   "end": 60.103,
+   "size": "TC",
+   "move": "bay vòng chậm quanh lồng"
+  },
+  {
+   "id": "s12",
+   "start": 60.103,
+   "end": 66.718,
+   "size": "TC",
+   "move": "trượt ngang (ngoài cửa sổ nhìn vào)"
+  },
+  {
+   "id": "s13",
+   "start": 66.718,
+   "end": 70.123,
+   "size": "TrC→CC",
+   "move": "đẩy vào nhanh góc thấp → cận cú cắn (cận 2) → kéo ra"
+  },
+  {
+   "id": "s14",
+   "start": 70.123,
+   "end": 78.259,
+   "size": "TC",
+   "move": "cẩu lên từ trên nhìn xuống"
+  },
+  {
+   "id": "s15",
+   "start": 78.259,
+   "end": 85.016,
+   "size": "TrC",
+   "move": "đi theo sau Bánh Bao → bay vòng quanh bánh xe"
+  },
+  {
+   "id": "s16",
+   "start": 85.016,
+   "end": 92.638,
+   "size": "TC",
+   "move": "cao nhìn xuống phòng ngủ (đẩy xuống) → cắt: trượt ngang theo Sen bê lồng"
+  },
+  {
+   "id": "s17",
+   "start": 92.638,
+   "end": 98.821,
+   "size": "TC (chia đôi)",
+   "move": "trượt ngang cả hai nửa"
+  },
+  {
+   "id": "s18",
+   "start": 98.821,
+   "end": 105.535,
+   "size": "TC→CC",
+   "move": "đẩy vào rất chậm → cận tay đưa hạt (cận 3)"
+  },
+  {
+   "id": "s19",
+   "start": 105.535,
+   "end": 116.926,
+   "size": "CC→TC",
+   "move": "cận nháy mắt (cận 4) → kéo ra + cẩu lên góc cao"
+  }
+ ]
+}

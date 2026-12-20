@@ -154,7 +154,8 @@ function wallWithHoles(w, h, holes, m, thick = .14) {
 function cage(parent) {
   const g = G(parent), W = .64, D = .42, Hb = .075, Hc = .3, bed = .045, sp = .014;
   // khay đáy nhựa bo tròn
-  mesh(rb(W, Hb, D, .025), M.plastic, 0, Hb / 2, 0, g);
+  mesh(rb(W, .03, D, .012), M.plastic, 0, .015, 0, g);
+  for (const s of [-1, 1]) { mesh(rb(W, Hb, .012, .005), M.plastic, 0, Hb / 2, s * (D / 2 - .006), g); mesh(rb(.012, Hb, D, .005), M.plastic, s * (W / 2 - .006), Hb / 2, 0, g); }
   const bedding = mesh(new THREE.BoxGeometry(W - .02, .01, D - .02), M.bed, 0, bed - .004, 0, g);
   // giấy vụn rời: instanced
   const stripGeo = (() => { const g = new THREE.PlaneGeometry(.022, .0035, 6, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(x * 220) * .0018 + x * x * 6); } g.rotateX(-Math.PI / 2); g.computeVertexNormals(); return g; })();

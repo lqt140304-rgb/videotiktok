@@ -128,7 +128,7 @@ const SHOTS = {
     world.clock.set(5, 35);
     return { preset: 'dusk', cam: { p, l, f: lerp(62, 40, k) }, focus: V3(.4, .4, -1.4), rad: 3.2 };
   } },
-  s02: { size: 'TrC', move: 'trượt ngang qua vai Sen', run(t, lt, u) {
+  s02: { size: 'TC', move: 'trượt ngang qua vai Sen', run(t, lt, u) {
     const walkT = clamp(lt / 2.4), a = V3(1.55, 0, .25), b = V3(.62, 0, -1.0), p = P(a, b, eio(walkT));
     const hdg = Math.atan2(b.x - a.x, b.z - a.z), bend = ss(2.2, 2.9, lt) * .55;
     const ex = t > W_('s02', 0, 'con', 1) ? 'shock' : 'open';
@@ -164,14 +164,14 @@ const SHOTS = {
     const p = V3(c.x + Math.sin(a) * r, c.y + .12 + Math.sin(u * 3) * .02, c.z + Math.cos(a) * r);
     return { preset: 'dusk', cam: { p, l: c.clone().add(V3(0, .01, 0)), f: 34 }, focus: c, rad: 1.4 };
   } },
-  s06: { size: 'TrC', move: 'đẩy vào Sen ngồi bệt', run(t, lt, u) {
+  s06: { size: 'TC→TrC', move: 'đẩy vào Sen ngồi bệt', run(t, lt, u) {
     const th = W_('s06', 0, 'hú'), tn = LN('s06', 1).s, tg = W_('s06', 1, 'ghi');
     const ex = t < th ? 'worried' : t < tn ? 'happy' : 'worried';
     const reach = win(t, tg - .5, tg + .5, .35), notePos = CW(.2, C.topY + .03, -.12);
     S(t, { lx: .62, lz: .5, lh: 1.25, sit: 1, expr: ex, props: { phone: 1, note: reach > .05 && t < tg + .1 }, armL: [-.9, .3, .1, -1.1, 0], ikR: reach > .01 ? P(CW(.5, .42, .42), notePos, reach) : null, armR: [-.25, 0, .15, -.4, 0], look: [-.3 * reach, .2 - .3 * reach, 0] });
     H(t, { lx: .05, lz: .02, lh: .8, cheekL: .3, cheekR: .3, look: [0, -.1, 0] });
     ov('lesson', tn + .6, SCN.s06.end + .3, t, '⚠️ Một bên má phồng mãi,<br>mấy ngày không xẹp <b>→ đi thú y</b>');
-    const sp = senHead(), k = eio(u), fd = V3(Math.sin(1.25), 0, Math.cos(1.25)), cp = P(sp.clone().addScaledVector(fd, 1.7).add(V3(0, .25, .55)), sp.clone().addScaledVector(fd, 1.4).add(V3(0, .15, .45)), k);
+    const sp = senHead(), k = eio(u), fd = V3(Math.sin(1.25), 0, Math.cos(1.25)), cp = P(sp.clone().addScaledVector(fd, 2.5).add(V3(0, .45, .7)), sp.clone().addScaledVector(fd, 1.4).add(V3(0, .15, .45)), k);
     return { preset: 'dusk', cam: { p: cp, l: P(sp.clone().add(V3(-.3, -.12, -.2)), sp.clone().add(V3(-.18, -.06, -.12)), k), f: 44 }, focus: sp, rad: 2 };
   } },
   s07: { size: 'TC→CC', move: 'trượt ngang ngang tầm chuột → đẩy vào cận (cận 1)', run(t, lt, u) {
@@ -193,19 +193,19 @@ const SHOTS = {
   s08: { size: 'TC', move: 'kéo ra từ trên nóc nhìn xuống', run(t, lt, u) {
     const tb = LN('s08', 1).s, tk = W_('s08', 1, 'kéo');
     const drag = clamp((t - tk) / (SCN.s08.end - tk - .3));
-    const sx = lerp(.12, -.08, eio(drag)), sz = lerp(-.02, .08, eio(drag));
+    const sx = lerp(.14, .02, eio(drag)), sz = lerp(.06, .16, eio(drag));
     C.cucumber.visible = true;
     if (t < tb) { // cố nhét lát dưa vào miệng
-      C.cucumber.position.set(.12, BED + .03, -.02); C.cucumber.rotation.set(0, 0, Math.PI / 2 - .2);
-      H(t, { lx: .04, lz: -.02, lh: Math.PI / 2, stand: .7, paw: .8 + Math.sin(t * 9) * .1, mouth: .6, cheekL: .5, cheekR: .5, look: [0, -.2, 0] });
+      C.cucumber.position.set(.14, BED + .03, .06); C.cucumber.rotation.set(0, 0, Math.PI / 2 - .2);
+      H(t, { lx: .06, lz: .06, lh: Math.PI / 2, stand: .7, paw: .8 + Math.sin(t * 9) * .1, mouth: .6, cheekL: .5, cheekR: .5, look: [0, -.2, 0] });
     } else {
       const hx = sx - .085 * (1 - ss(tb, tk, t) * 0);
       C.cucumber.position.set(sx, BED + .006, sz); C.cucumber.rotation.set(-.15, 0, 0);
       H(t, { lx: sx - .085 - .0, lz: sz + .01, lh: -Math.PI / 2 + .2, walk: drag > 0 && drag < 1 ? .6 : 0, ph: t * 12, mouth: .5, cheekL: .3, cheekR: .3, eye: t < tk ? .5 : 1, look: [0, .1, 0] });
-      trail.visible = drag > 0; trail.scale.set(Math.max(.001, .12 - sx), .05, 1); trail.position.set((.12 + sx) / 2, BED + .006, lerp(-.02, sz, .5));
+      trail.visible = drag > 0; trail.scale.set(Math.max(.001, .14 - sx), .05, 1); trail.position.set((.14 + sx) / 2, BED + .006, lerp(.06, sz, .5));
     }
     S(t, { lx: .55, lz: .45, lh: Math.PI + .7, expr: t > LN('s08', 0).s && t < LN('s08', 0).e + .4 ? 'happy' : 'smile', props: { phone: 1 }, armR: [-1.6, .3, .2, -.9, -.3], armL: [-.2, 0, -.1, -.3, 0], look: [0, .5, 0] });
-    const k = eio(u), c = CW(.0, BED, .02);
+    const k = eio(u), c = CW(.04, BED, .08);
     return { preset: 'dusk', cam: { p: c.clone().add(V3(.02, lerp(.75, 1.9, k), lerp(.06, .5, k))), l: c, f: lerp(42, 48, k) }, focus: c, rad: 2 };
   } },
   s09: { size: 'TrC', move: 'cẩu lên (từ trong nhà gỗ nhìn ra)', run(t, lt, u) {
@@ -221,7 +221,7 @@ const SHOTS = {
     const p = CW(-.272, BED + lerp(.06, .085, k), lerp(-.11, -.08, k)), l = CW(-.02, BED + lerp(.03, .02, k), -.05);
     return { preset: 'dusk', cam: { p, l, f: 92 }, focus: hp, rad: .8 };
   } },
-  s10: { size: 'TrC', move: 'đẩy vào qua vai Sen', run(t, lt, u) {
+  s10: { size: 'TC', move: 'đẩy vào qua vai Sen', run(t, lt, u) {
     const sniff = Math.sin(t * 14) * .03 * win(lt, .2, 1.6);
     S(t, { lx: -.1, lz: .5, lh: Math.PI, crouch: .9, bend: .55, expr: t < LN('s10', 1).s ? 'worried' : 'sleepy', look: [0, -.2 + sniff, 0] });
     const peek = ss(LN('s10', 1).s - .5, LN('s10', 1).s, t);
@@ -229,10 +229,10 @@ const SHOTS = {
     const roof = CW(-.19, BED + .17, -.06);
     for (let i = 0; i < 4; i++) { const sp = SPR['smell' + i], ph = ((lt * .45 + i / 4) % 1); sp.visible = true; sp.position.copy(roof).add(V3(Math.sin(i * 2.1) * .03, ph * .16, Math.cos(i * 1.3) * .02)); sp.material.opacity = Math.sin(ph * Math.PI) * .9; sp.scale.setScalar(.06 + ph * .05); }
     const sh = senHead(), k = eio(u);
-    const back = CW(.85, 0, 1.35).setY(sh.y + .45), near = CW(.62, 0, 1.0).setY(sh.y + .3);
-    return { preset: 'dusk', cam: { p: P(back, near, k), l: CW(-.25, BED + .12, .0), f: 62 }, focus: CW(0, .3, 0), rad: 1.6 };
+    const back = CW(1.15, 0, 1.95).setY(sh.y + .6), near = CW(.9, 0, 1.5).setY(sh.y + .45);
+    return { preset: 'dusk', cam: { p: P(back, near, k), l: CW(-.25, BED + .12, .0), f: 50 }, focus: CW(0, .3, 0), rad: 1.6 };
   } },
-  s11: { size: 'TC', move: 'bay vòng chậm quanh lồng', run(t, lt, u) {
+  s11: { size: 'TrC', move: 'bay vòng chậm quanh lồng', run(t, lt, u) {
     const l0 = LN('s11', 0), l1 = LN('s11', 1), l2 = LN('s11', 2);
     const roofHome = CW(-.19, BED + .14, -.06), roofUp = CW(-.05, BED + .48, .3);
     const lift = ss(l0.s, l0.s + 1.0, t) * (1 - ss(l2.s, l2.s + .8, t));
@@ -334,7 +334,7 @@ const SHOTS = {
     const cp = p.clone().add(V3(1.2, 1.45, 2.1)), l = p.clone().setY(.65);
     return { preset: 'morning', cam: { p: cp, l, f: 50 }, focus: p.clone().setY(.5), rad: 3 };
   } },
-  s17: { size: 'TC (chia đôi)', move: 'trượt ngang cả hai nửa', split: true, run(t, lt, u) { return null; } },
+  s17: { size: 'TC/TrC (chia đôi)', move: 'trượt ngang cả hai nửa', split: true, run(t, lt, u) { return null; } },
   s18: { size: 'TC→CC', move: 'đẩy vào rất chậm → cận tay đưa hạt (cận 3)', run(t, lt, u) {
     placeCage(CAGE_AT.cab.p, CAGE_AT.cab.r);
     const lb = LN('s18', 1), wake = ss(LN('s18', 0).e - .2, lb.s - .4, t), offer = ss(lb.s - .8, lb.s + .2, t), take = ss(W_('s18', 1, 'đây') - .2, W_('s18', 1, 'đây') + .3, t);
@@ -351,7 +351,7 @@ const SHOTS = {
     const cc = ss(SCN.s18.end - 2.2, SCN.s18.end - .5, t), k = Math.pow(clamp(lt / (SCN.s18.end - SCN.s18.start)), 1.3);
     const target = CW(.03, BED + .08, .18);
     const pfar = V3(1.6, 1.25, 2.4), pnear = V3(-1.1, .95, 1.7);
-    const p = P(P(pfar, pnear, k), CW(-.3, BED + .13, .36), cc), l = P(P(V3(-2.9, .6, .9), target, k), target, cc);
+    const p = P(P(pfar, pnear, k), CW(.15, BED + .15, -.06), cc), l = P(P(V3(-2.9, .6, .9), target, k), target, cc);
     return { preset: 'sunset', cam: { p, l, f: lerp(40, 38, cc) }, focus: CW(0, .2, 0), rad: 2.8 };
   } },
   s19: { size: 'CC→TC', move: 'cận nháy mắt (cận 4) → kéo ra + cẩu lên góc cao', run(t, lt, u) {
@@ -447,3 +447,18 @@ window.SFX = [
 ].map(([n, t, d, v]) => ({ n, t: +t.toFixed(3), d: d || 0, v: v || 1 }));
 window.MUSIC = { part3: SCN.s17.start, end: TL.total };
 window.ready = true;
+// ---------- ảnh bìa ----------
+window.renderThumb = () => {
+  resetWorld(SCN.s01.end - .3);
+  H(SCN.s01.end - .3, { lx: 0, lz: -.04, stand: 1, cheekL: 1, cheekR: 1, look: [0, -.12, 0], eye: 1.1, paw: .9, happy: 0 });
+  handSeed.visible = false;
+  const hh = hamHead(), c = hh.clone().add(V3(0, -.03, 0));
+  renderShot({ preset: 'dusk', cam: { p: CW(.03, BED + .09, .15), l: c.clone().add(V3(0, .06, 0)), f: 70 }, focus: c, rad: 1.2 }, 0, 0, W, Hh);
+  for (const id in OV) OV[id].style.opacity = 0;
+  $('fade').style.opacity = 0;
+  const d = document.createElement('div'); d.id = 'thumbT';
+  d.innerHTML = '<div class="a">Tớ không béo,</div><div class="b">tớ đang<br>chở hàng 📦</div><div class="tag">🐹 BÁNH BAO · TẬP 1</div>';
+  d.style.cssText = 'position:absolute;left:0;right:0;top:6vh;text-align:center;font-family:"Baloo 2";font-weight:800;line-height:1.02';
+  const st = document.createElement('style'); st.textContent = '#thumbT .a{font-size:13vw;color:#fff;-webkit-text-stroke:2.4vw #6B4226;paint-order:stroke fill;text-shadow:0 1.2vw 0 #4a2c18} #thumbT .b{font-size:15.5vw;color:#FFD66B;-webkit-text-stroke:2.6vw #6B4226;paint-order:stroke fill;text-shadow:0 1.4vw 0 #4a2c18;margin-top:1vh} #thumbT .tag{display:inline-block;margin-top:2vh;font-family:"Be Vietnam Pro";font-size:4.6vw;background:#FF8FAB;color:#fff;padding:1vh 4vw;border-radius:99px;border:.6vw solid #fff}';
+  document.head.appendChild(st); $('stage').appendChild(d);
+};
