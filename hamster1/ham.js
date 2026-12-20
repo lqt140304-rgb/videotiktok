@@ -17,7 +17,7 @@ function geometry() {
     const cheekW = ss(.25, .08, Math.hypot(ax - .38, y - .62, z - .62)) * .7;
     const ear = ss(.16, .1, Math.hypot(ax - H.ear.c[0], y - H.ear.c[1], (z - H.ear.c[2]) * .6));
     const earIn = ear * ss(0, .5, nz) * ss(.12, .05, Math.hypot(ax - H.ear.c[0], y - H.ear.c[1]));
-    const paw = ss(.07, .02, y) * ss(.16, .07, Math.hypot(ax - H.hind.b[0], (z - H.hind.b[2]) * .8));
+    const paw = ss(.07, .02, y) * Math.max(ss(.16, .07, Math.hypot(ax - H.hind.b[0], (z - H.hind.b[2]) * .8)), ss(.14, .06, Math.hypot(ax - H.fore.b[0], (z - H.fore.b[2]) * .8)));
     const stripe = ss(.6, .95, Math.sin(x * 7 + y * 2) * .5 + .5) * top * .15;
     c.copy(CREAM).lerp(BACK, clamp(top * .85 + stripe + spk * .05)).lerp(WHITE, clamp(Math.max(belly, muzzle, cheekW)));
     c.lerp(DARKP, ear * (1 - earIn) * .35).lerp(PINK, clamp(earIn * 1.4)).lerp(PINK, clamp(paw * .85));
@@ -162,7 +162,7 @@ export function makeHamster() {
 
   const BC0 = H.body.c, bl = (x, y, z) => new THREE.Vector3(x - BC0[0], y - BC0[1], z - BC0[2]);
   for (const [k, s] of [['L', -1], ['R', 1]]) {
-    const { fore, hand } = mkLimb();
+    const hand = new THREE.Group(), fore = new THREE.Group(); b.body.add(hand, fore); // giữ chỗ cho đồ cầm; chân trước nay là một phần lưới thân
     paws[k] = { fore, hand, S: bl(s * .21, .15, .58), SM: bl(s * .19, .2, .62), SC: bl(s * .17, .17, .6), R: bl(s * .23, .07, .66), M: bl(s * .17, .19, .73), C: bl(s * .1, .14, .71), Cu: bl(s * .19, .09, .63) };
   }
   // đồ cầm tay: gắn ở giữa hai bàn tay
@@ -198,7 +198,7 @@ export function makeHamster() {
         const P = paws[k], tg = v.copy(P.R).add(new THREE.Vector3(0, Math.max(0, sw) * .07, sw * .1));
         tg.lerp(P.Cu, curl).lerp(P.C, cross).lerp(P.M, raise);
         const Sh = P.S.clone().lerp(P.SC, cross).lerp(P.SM, raise);
-        poseLimb(P, Sh, tg);
+        b['f' + k].rotation.set(sw * .7 - raise * .45 + cross * .2 - curl * .3, 0, -s * cross * .15);
         b['h' + k].rotation.set(-sw * .9 + stand * .8 - curl * .3, 0, 0);
       }
       b.tail.rotation.set(Math.sin(t * 6) * .2 * w, 0, 0);
