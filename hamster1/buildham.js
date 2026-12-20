@@ -18,7 +18,7 @@ const sdf = (X, y, z) => {
   d = smin(d, ell(px, y, z, H.cheek.c, H.cheek.r), .12);
   d = smin(d, ell(px, y, z, H.muzzle.c, H.muzzle.r), .1);
   d = smin(d, ell(px, y, z, H.ear.c, H.ear.r), .06);
-  d = smin(d, cap(px, y, z, H.fore.a, H.fore.b, H.fore.ra, H.fore.rb), .07);
+  // tay trước làm khối rời (ham.js) để giơ lên không kéo giãn da thân
   d = smin(d, cap(px, y, z, H.hind.a, H.hind.b, H.hind.ra, H.hind.rb), .1);
   d = smin(d, cap(px, y, z, H.tail.a, H.tail.b, H.tail.r, H.tail.r * .8), .06);
   return Math.max(d, -y); // đáy phẳng
@@ -67,9 +67,13 @@ for (let i = 0; i < nV; i++) {
   const er = ss(.2, .08, len3(ax - H.ear.c[0], y - H.ear.c[1], (z - H.ear.c[2]) * .7));
   const fo = ss(.17, .07, (() => { const a = H.fore.a, b = H.fore.b, bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = ax - a[0], py = y - a[1], pz = z - a[2], h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return len3(px - bx * h, py - by * h, pz - bz * h); })()) * ss(.5, .38, y);
   const hi = ss(.22, .1, (() => { const a = H.hind.a, b = H.hind.b, bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = ax - a[0], py = y - a[1], pz = z - a[2], h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return len3(px - bx * h, py - by * h, pz - bz * h); })()) * ss(.3, .15, y);
+  // chỉ phần tay/chân thò ra khỏi thân mới đi theo xương tay/chân -> giơ tay không kéo da bụng/má xuyên qua
+  const ell = (c, r) => { const px = (x - c[0]) / r[0], py = (y - c[1]) / r[1], pz = (z - c[2]) / r[2], k0 = Math.hypot(px, py, pz), k1 = Math.hypot(px / r[0], py / r[1], pz / r[2]); return k0 * (k0 - 1) / (k1 || 1); };
+  const core = Math.min(ell(H.body.c, H.body.r), ell(H.head.c, H.head.r));
+  const foO = 0 * fo * ss(-.035, .03, core), hiO = hi * ss(-.05, .03, core);
   const ta = ss(.16, .06, len3(x, y - .4, z + .88));
-  const rest = 1 - Math.max(ch, er, fo, hi, ta);
-  const ws = [['body', w.body * rest], ['head', w.head * rest], ['cheek' + sd, ch], ['ear' + sd, er], ['f' + sd, fo], ['h' + sd, hi], ['tail', ta]].filter(p => p[1] > 1e-4).sort((p, q) => q[1] - p[1]).slice(0, 4);
+  const rest = 1 - Math.max(ch, er, foO, hiO, ta);
+  const ws = [['body', w.body * rest], ['head', w.head * rest], ['cheek' + sd, ch], ['ear' + sd, er], ['f' + sd, foO], ['h' + sd, hiO], ['tail', ta]].filter(p => p[1] > 1e-4).sort((p, q) => q[1] - p[1]).slice(0, 4);
   let tot = ws.reduce((s, p) => s + p[1], 0) || 1;
   for (let k = 0; k < 4; k++) { SI[i * 4 + k] = ws[k] ? idx(ws[k][0]) : 0; SW[i * 4 + k] = ws[k] ? ws[k][1] / tot : 0; }
 }

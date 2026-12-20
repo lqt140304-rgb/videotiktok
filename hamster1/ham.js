@@ -17,7 +17,7 @@ function geometry() {
     const cheekW = ss(.25, .08, Math.hypot(ax - .38, y - .62, z - .62)) * .7;
     const ear = ss(.16, .1, Math.hypot(ax - H.ear.c[0], y - H.ear.c[1], (z - H.ear.c[2]) * .6));
     const earIn = ear * ss(0, .5, nz) * ss(.12, .05, Math.hypot(ax - H.ear.c[0], y - H.ear.c[1]));
-    const paw = ss(.3, .2, y) * ss(.55, .7, z) + ss(.1, .03, y) * ss(.2, .45, z);
+    const paw = ss(.1, .03, y) * ss(.2, .45, z);
     const stripe = ss(.6, .95, Math.sin(x * 7 + y * 2) * .5 + .5) * top * .15;
     c.copy(CREAM).lerp(BACK, clamp(top * .85 + stripe + spk * .05)).lerp(WHITE, clamp(Math.max(belly, muzzle, cheekW)));
     c.lerp(DARKP, ear * (1 - earIn) * .35).lerp(PINK, clamp(earIn * 1.4)).lerp(PINK, clamp(paw * .85));
@@ -26,7 +26,7 @@ function geometry() {
     c.multiplyScalar(lerp(.86, 1, ss(-.7, .3, ny)) * (1 + spk * .05));
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     const eyeD = Math.hypot(ax - F.eyeX, y - F.eyeY, z - F.eyeZ), noseD = Math.hypot(ax, y - F.noseY, z - F.noseZ);
-    fl[i] = clamp(1 - .8 * earIn - .5 * muzzle - .7 * paw, .12, 1) * (1 - .92 * ss(.16, .07, eyeD)) * (1 - .9 * ss(.14, .05, noseD)) * lerp(1, .65, belly > .5 ? 1 : 0);
+    fl[i] = clamp(1 - .8 * earIn - .5 * muzzle - .7 * paw, .12, 1) * (1 - .92 * ss(.16, .07, eyeD)) * (1 - .9 * ss(.14, .05, noseD)) * (1 - .85 * ss(.13, .05, Math.hypot(ax, y - F.noseY + .1, z - F.noseZ))) * lerp(1, .65, belly > .5 ? 1 : 0);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nor, 3));
@@ -68,6 +68,8 @@ const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness:
 const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0x120c0a, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 });
 const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const lineMat = std(0x3a2418, { roughness: .6 });
+function furBump() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 2500; i++) { const v = 90 + Math.random() * 120 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1; const x = Math.random() * 128, y = Math.random() * 128; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - .5) * 3, y + 4 + Math.random() * 5); g.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t; }
+const roundBoxT = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d, 3, 3, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0) p.setX(i, p.getX(i) * (1 - .35 * (-y / (h / 2)) ** 2)); } g.computeVertexNormals(); return g; };
 const noseMat = new THREE.MeshPhysicalMaterial({ color: 0xF0899A, roughness: .35, clearcoat: .6 });
 const whiskerMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: .4, emissive: 0x444444, transparent: true, opacity: .85 });
 function taperTube(pts, r0, r1, seg = 10, rad = 4) {
@@ -118,10 +120,30 @@ export function makeHamster() {
     }
   }
   const nose = new THREE.Mesh(new THREE.SphereGeometry(.045, 14, 10), noseMat); nose.scale.set(1.25, .8, .8); nose.position.set(...L(0, F.noseY, F.noseZ)); head.add(nose);
-  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.TorusGeometry(.035, .008, 6, 12, Math.PI), lineMat); m.position.set(...L(s * .035, F.noseY - .07, F.noseZ - .025)); m.rotation.set(-.2, 0, Math.PI); head.add(m); }
-  const mouthO = new THREE.Mesh(new THREE.SphereGeometry(.05, 14, 10), std(0x7a2e3a)); mouthO.scale.set(1, 1.1, .5); mouthO.position.set(...L(0, F.noseY - .13, F.noseZ - .04)); head.add(mouthO);
-  const teeth = new THREE.Mesh(new THREE.BoxGeometry(.05, .035, .015), std(0xFFFDF5, { roughness: .3 })); teeth.position.set(...L(0, F.noseY - .1, F.noseZ - .015)); head.add(teeth);
+  // miệng chữ ω nằm trên mặt lông (không bị chìm), nhân trung nối mũi xuống miệng
+  const mouthW = new THREE.Group(); mouthW.position.set(...L(0, F.noseY - .075, F.noseZ + .012)); mouthW.rotation.x = -.15; head.add(mouthW);
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.TorusGeometry(.03, .0085, 8, 16, Math.PI), lineMat); m.position.set(s * .03, 0, 0); m.rotation.z = Math.PI; mouthW.add(m); }
+  const phil = new THREE.Mesh(new THREE.CapsuleGeometry(.0075, .025, 4, 8), lineMat); phil.position.set(0, .02, -.002); mouthW.add(phil);
+  const mouthO = new THREE.Mesh(new THREE.SphereGeometry(.05, 18, 12), std(0x7a2e3a, { roughness: .5 })); mouthO.position.set(...L(0, F.noseY - .125, F.noseZ - .012)); head.add(mouthO);
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(.026, 14, 10), std(0xF07C8C, { roughness: .45 })); tongue.scale.set(1.1, .55, .6); tongue.position.set(0, -.022, .022); mouthO.add(tongue);
+  const teeth = new THREE.Group(); teeth.position.set(...L(0, F.noseY - .1, F.noseZ + .008)); head.add(teeth);
+  for (const s of [-1, 1]) { const tt = new THREE.Mesh(roundBoxT(.019, .03, .008), std(0xFFFDF5, { roughness: .25 })); tt.position.set(s * .0105, -.015, 0); teeth.add(tt); }
   const pouches = [xrayPouch(-1), xrayPouch(1)]; pouches.forEach(p => { p.position.set(...L(0, 0, 0)); head.add(p); });
+  // tay trước: khối rời gắn xương vai (cẳng tay lông trắng ngắn + bàn tay hồng 4 ngón), nằm trước ngực nên không xuyên thân
+  const armFur = new THREE.MeshPhysicalMaterial({ color: 0xFFF4E6, roughness: .95, sheen: 1, sheenColor: new THREE.Color(0xFFFFFF), sheenRoughness: .5, bumpMap: furBump(), bumpScale: 4 });
+  const padM = new THREE.MeshPhysicalMaterial({ color: 0xF6A9B4, roughness: .45, sheen: .6, sheenColor: new THREE.Color(0xFFD0D8) });
+  const paws = {};
+  for (const [k, s] of [['L', -1], ['R', 1]]) {
+    const f = b['f' + k], dv = new THREE.Vector3(s * (H.fore.b[0] - H.fore.a[0]), H.fore.b[1] - H.fore.a[1] - .06, H.fore.b[2] - H.fore.a[2] + .06), len = dv.length();
+    const arm = new THREE.Group(); arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.clone().normalize().negate()); f.add(arm);
+    // trục -y của arm = hướng từ vai tới bàn tay
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(.072, len * .2, 8, 16), armFur); fore.position.y = -len * .42; fore.scale.set(1, 1, .9); fore.castShadow = true; arm.add(fore);
+    const hand = new THREE.Group(); hand.position.y = -len * .7; arm.add(hand);
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(.062, 18, 14), padM); palm.scale.set(1.05, .8, .75); palm.castShadow = true; hand.add(palm);
+    for (let i = 0; i < 4; i++) { const a = (i - 1.5) * .42, toe = new THREE.Mesh(new THREE.SphereGeometry(.026, 12, 10), padM); toe.scale.set(.85, 1.3, .85); toe.position.set(Math.sin(a) * .058, -.05 + Math.abs(i - 1.5) * .008, .012 + Math.cos(a) * .012); hand.add(toe); }
+    const cuff = new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 12), armFur); cuff.scale.set(1.05, .7, .95); cuff.position.y = .03; hand.add(cuff);
+    paws[k] = { arm, hand, base: new THREE.Vector3(s * .03, -.15, .02) }; arm.position.copy(paws[k].base);
+  }
   // đồ cầm tay: gắn ở giữa hai bàn tay
   const hold = new THREE.Group(); inner.add(hold);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: 0x3b2a1a, transparent: true, opacity: .25, depthWrite: false }));
@@ -137,7 +159,7 @@ export function makeHamster() {
       const hop = Math.abs(Math.sin(ph)) * w * .08;
       // đứng hai chân: xoay inner quanh điểm đáy sau
       inner.position.set(0, hop, 0); inner.rotation.set(-stand * .8, 0, Math.sin(ph) * w * .06);
-      inner.position.z = -.35 * stand; inner.position.y += stand * .25;
+      inner.position.z = -.35 * stand; inner.position.y += stand * .05;
       const breathe = Math.sin(t * 3.2) * .02 * (1 - w);
       const sy = 1 - .12 * curl + breathe + puff * .06, sx = 1 / Math.sqrt(sy) * (1 + puff * .08 + curl * .06);
       b.body.scale.set(sx, sy, sx); b.body.position.set(BC[0], BC[1] - .62 * (1 - sy), BC[2]);
@@ -152,7 +174,8 @@ export function makeHamster() {
         b['ear' + k].rotation.set(-(o.ear || 0) * .5 + puff * .3, 0, s * (tw + curl * .3 - puff * .2));
         // tay: giơ lên miệng (paw), khoanh tay (cross), đi
         const sw = Math.sin(ph + (k === 'L' ? 0 : Math.PI)) * w, raise = Math.max(o['paw' + k] ?? o.paw ?? 0, stand * .35 * (1 - cross));
-        b['f' + k].rotation.set(sw * .9 - raise * 1.25 - cross * .9 - curl * .4, -s * cross * .2, -s * (raise * .55 + cross * 1.05));
+        b['f' + k].rotation.set(sw * .9 - raise * 1.25 + cross * .55 - curl * .4, -s * cross * .2, -s * (raise * .3 + cross * .95));
+        paws[k].arm.position.copy(paws[k].base).add(v.set(0, -cross * .04, cross * .16)); paws[k].arm.scale.setScalar(1 + cross * .05);
         b['h' + k].rotation.set(-sw * .9 + stand * .8 - curl * .3, 0, 0);
       }
       b.tail.rotation.set(Math.sin(t * 6) * .2 * w, 0, 0);
@@ -166,7 +189,7 @@ export function makeHamster() {
         e.visible = !closedArc && !closedLine && !sleep; e.scale.set(1 + puff * .15, Math.max(op, .15) * (1 + puff * .2), 1);
         arcs[i].visible = closedArc && !sleep; lines[i].visible = sleep || closedLine;
       });
-      mouthO.visible = !!o.mouth; mouthO.scale.set(1, 1.1 * (o.mouth || 0), .5); teeth.visible = !!(o.teeth || o.mouth);
+      mouthO.visible = !!o.mouth; mouthO.scale.set(1, 1.25 * (o.mouth || 0), .45); teeth.visible = !!(o.teeth || o.mouth); mouthW.visible = (o.mouth || 0) < .25;
       nose.position.y = F.noseY - HJ[1] + Math.sin(t * 22) * .006 * (o.chew ?? 1);
       uFur.value = 1 + puff * 1.4;
       pouches.forEach((p, i) => { p.visible = !!o.xray; if (o.xray) p.children[0].material.opacity = .45 * o.xray; });

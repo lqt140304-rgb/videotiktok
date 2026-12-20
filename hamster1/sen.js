@@ -1,5 +1,6 @@
 // SEN: cô chủ chibi tròn trịa, áo len hồng, quần ngủ kẻ caro, dép lê bông. Ghép từ khối bo tròn + texture vải.
 import { THREE, lerp, clamp, sstep as ss } from './common.js';
+import { skinHandLab } from './skinhand.js';
 import { knit, fabric, hair, mat, cv, tex, speckle } from './tex.js';
 
 const skinM = new THREE.MeshPhysicalMaterial({ color: 0xFFDCC6, roughness: .6, sheen: .4, sheenColor: new THREE.Color(0xFFB9A0) });
@@ -58,29 +59,36 @@ export function makeSen() {
   const smile = new THREE.Mesh(new THREE.TorusGeometry(.022, .005, 6, 14, Math.PI), lineM); smile.rotation.z = Math.PI; smile.position.set(0, -.07, .0); face.add(smile);
   const mouthO = new THREE.Mesh(new THREE.SphereGeometry(.022, 14, 10), mouthM); mouthO.scale.set(1, 1.2, .4); mouthO.position.set(0, -.08, -.005); face.add(mouthO);
   const wavy = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-.03, -.01, .01, .03].map((x, i) => new THREE.Vector3(x, (i % 2 ? .006 : -.006), 0))), 16, .004, 6), lineM); wavy.position.set(0, -.075, .0); face.add(wavy);
-  // tay
+  // tay: ống tay áo len phồng liền mạch (vai → khuỷu → cổ tay bo gấu), bàn tay mũm mĩm có ngón
+  const lathe = (pts, m, seg = 28) => { const x = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)).reverse(), seg), m); x.castShadow = x.receiveShadow = true; return x; };
   const arms = {};
   for (const [k, s] of [['L', -1], ['R', 1]]) {
     const sh = G(); sh.position.set(s * .2, .37, 0); torso.add(sh);
-    const puffS = sph(.075, shirtM); puffS.scale.set(1, 1, .95); sh.add(puffS);
-    const up = capsule(.058, .14, shirtM); up.position.y = -.1; sh.add(up);
+    const puffS = sph(.072, shirtM); puffS.scale.set(1, 1, .95); sh.add(puffS);
+    // bắp tay: thuôn dần từ vai xuống khuỷu
+    sh.add(lathe([[.0, .0], [.064, -.01], [.066, -.06], [.06, -.13], [.052, -.19], [.0, -.21]], shirtM));
     const el = G(); el.position.y = -.2; sh.add(el);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(.052, .018, 8, 20), shirtM); cuff.rotation.x = Math.PI / 2; cuff.position.y = -.1; el.add(cuff);
-    const fore = capsule(.045, .1, skinM); fore.position.y = -.08; el.add(fore);
-    const hand = G(); hand.position.y = -.19; el.add(hand);
-    const palm = sph(.055, skinM); palm.scale.set(.9, 1, .7); hand.add(palm);
-    const thumb = capsule(.018, .03, skinM, 8); thumb.position.set(-s * .045, .01, .025); thumb.rotation.z = s * .7; hand.add(thumb);
-    arms[k] = { sh, el, hand };
+    el.add(sph(.051, shirtM, 20, 14));                       // khuỷu tay tròn, che khe hở khi gập
+    // cẳng tay: ống tay áo + gấu tay bo len (dính liền, không còn vòng nổi)
+    el.add(lathe([[.0, .0], [.05, -.005], [.048, -.06], [.046, -.1], [.0, -.105]], shirtM));
+    el.add(lathe([[.044, -.085], [.053, -.09], [.055, -.115], [.05, -.128], [.036, -.13]], shirtM));
+    const wrist = capsule(.028, .02, skinM, 10); wrist.position.y = -.135; el.add(wrist);
+    const hand = G(); hand.position.y = -.175; el.add(hand);
+    // bàn tay da liền 5 ngón (ngón hướng xuống, lòng bàn tay quay vào thân, ngón cái ra trước)
+    const lab = skinHandLab(skinM, .82, -s); const wrap = G(); wrap.add(lab); wrap.rotation.set(0, -s * Math.PI / 2, Math.PI); wrap.position.y = .03; wrap.scale.set(1.38, 1, 1.38); hand.add(wrap);
+    arms[k] = { sh, el, hand, lab };
   }
-  // chân
+  // chân: ống quần thuôn, đầu gối tròn, gấu quần loe nhẹ phủ cổ chân
   const legs = {};
   for (const [k, s] of [['L', -1], ['R', 1]]) {
     const hp = G(); hp.position.set(s * .1, -.02, 0); hips.add(hp);
-    const th = capsule(.085, .16, pantsM); th.position.y = -.12; hp.add(th);
+    hp.add(sph(.092, pantsM, 24, 18));                        // khớp hông tròn
+    hp.add(lathe([[.0, .0], [.092, -.01], [.09, -.08], [.082, -.17], [.075, -.245], [.0, -.26]], pantsM));
     const kn = G(); kn.position.y = -.24; hp.add(kn);
-    const sn = capsule(.075, .12, pantsM); sn.position.y = -.08; kn.add(sn);
+    const kneeB = sph(.069, pantsM, 22, 16); kneeB.rotation.z = Math.PI / 2; kn.add(kneeB);                        // đầu gối
+    kn.add(lathe([[.0, .0], [.07, -.005], [.07, -.08], [.068, -.14], [.077, -.175], [.079, -.19], [.0, -.195]], pantsM));
     const ft = G(); ft.position.y = -.2; kn.add(ft);
-    const ankle = capsule(.04, .02, skinM, 8); ankle.position.y = .02; ft.add(ankle);
+    const ankle = capsule(.036, .02, skinM, 8); ankle.position.y = .025; ft.add(ankle);
     const slip = sph(.085, slipM); slip.scale.set(.85, .55, 1.35); slip.position.set(0, -.02, .05); ft.add(slip);
     const strap = new THREE.Mesh(new THREE.TorusGeometry(.06, .028, 8, 18, Math.PI), slipM); strap.position.set(0, .0, .07); strap.rotation.set(0, Math.PI / 2, 0); strap.scale.set(1, 1, 1.1); ft.add(strap);
     legs[k] = { hp, kn, ft };
@@ -123,6 +131,9 @@ export function makeSen() {
       // tay: mặc định buông, đi thì vung
       const def = s => [Math.sin(ph + (s < 0 ? Math.PI : 0)) * .5 * w, 0, s * (.12 + .02 * Math.sin(t)), -.2 - .3 * w, 0];
       setArm(arms.L, o.armL || def(-1)); setArm(arms.R, o.armR || def(1));
+      // ngón tay: thả lỏng hơi co; cầm đồ thì nắm lại
+      const PP = o.props || {}, holdR = PP.phone || PP.seed || PP.note || PP.tissue, holdL = PP.mug || PP.carrier || PP.bandaid;
+      for (const [k, hold] of [['L', holdL], ['R', holdR]]) { const c = hold ? .85 : (o['grip' + k] ?? .28); arms[k].lab.shape([c, c * 1.05, c * 1.1, c * 1.15].map(v => Math.min(1.2, v)), hold ? .6 : .25, .07 * (1 - Math.min(1, c))); }
       // mặt
       const ex = o.expr || 'smile', blink = ((t + .7) % 3.1) < .11, eo = o.eye ?? 1;
       const closed = o.eyesClosed || blink || eo < .2;

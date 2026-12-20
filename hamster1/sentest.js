@@ -11,12 +11,12 @@ Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.
 const fl = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({ color: 0xEDE3D2, roughness: .9 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; sc.add(fl);
 const sen = makeSen(); sc.add(sen.root); const ham = makeHamster(); sc.add(ham.root);
 const POSES = [
-  [{ props: { bag: 1 } }, [0, .9, 2.6], [0, .7, 0]],
-  [{ walk: 1, ph: 1, expr: 'open', props: { phone: 1 }, armR: [-1.1, 0, .1, -1.2, 0] }, [1.8, 1.1, 1.8], [0, .6, 0]],
-  [{ sit: 1, expr: 'worried', props: { phone: 1 }, armR: [-.9, .3, .1, -1.0, 0], armL: [-.5, -.2, 0, -.9, 0], look: [0, .3, 0] }, [.8, .7, 1.6], [0, .4, 0]],
-  [{ bend: .8, expr: 'shock', armL: [-1.4, 0, 0, -.2, 0] }, [-1.5, 1, 1.4], [0, .6, 0]],
-  [{ expr: 'happy', props: { mug: 1 }, armL: [-.4, 0, -.2, -1.6, 0] }, [.3, 1.2, 1.1], [0, 1.1, 0]],
-  [{ crouch: 1, expr: 'pain', props: { bandaid: 1 }, armL: [-1.2, 0, .3, -.8, 0] }, [.5, .6, 1.6], [0, .4, 0]],
+  [{ props: { bag: 1 } }, [0, .75, 2.9], [0, .6, 0]],
+  [{ walk: 1, ph: 1, expr: 'open', props: { phone: 1 }, armR: [-1.1, 0, .1, -1.2, 0] }, [2.2, 1.0, 2.2], [0, .6, 0]],
+  [{ sit: 1, expr: 'worried', props: { phone: 1 }, armR: [-.9, .3, .1, -1.0, 0], armL: [-.5, -.2, 0, -.9, 0], look: [0, .3, 0] }, [1.2, .8, 2.0], [0, .4, 0]],
+  [{ bend: .8, expr: 'shock', armL: [-1.4, 0, 0, -.2, 0] }, [-1.9, 1, 1.8], [0, .6, 0]],
+  [{ expr: 'happy', props: { mug: 1 }, armL: [-.4, 0, -.2, -1.6, 0] }, [.5, .9, 1.0], [.15, .75, 0]],
+  [{ crouch: 1, expr: 'pain', props: { bandaid: 1 }, armL: [-1.2, 0, .3, -.8, 0] }, [1.0, .6, 2.0], [0, .4, 0]],
 ];
 window.renderAt = t => { const [o, cp, la] = POSES[Math.round(t) % POSES.length]; sen.animate(1.0, o); ham.animate(1, { x: .35, z: .3 }); cam.position.set(...cp); cam.lookAt(...la); cam.aspect = W / Hh; cam.updateProjectionMatrix(); r.render(sc, cam); };
 window.ready = true;

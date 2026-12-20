@@ -14,6 +14,7 @@ const POSES = [
   [{}, [0.05, .1, .42]], [{ cheekL: 1, cheekR: 1, stand: 1 }, [0, .12, .45]], [{ cheekR: 1, look: [.3, 0, 0], happy: 1, eye: 0 }, [.25, .08, .38]],
   [{ sleep: 1, curl: 1 }, [-.15, .2, .35]], [{ puff: 1, eye: 1.3, mouth: 1 }, [0.0, .08, .4]], [{ cross: 1, stand: .8, look: [0, -.1, 0] }, [.1, .1, .45]],
   [{ xray: 1, cheekL: .8, cheekR: .8 }, [.3, .15, .35]], [{}, [-.4, .1, -.1]],
+  [{ cheekL: 1, cheekR: 1, stand: 1 }, [.5, .1, .1]], [{ paw: 1, cheekL: .5, cheekR: .5 }, [.45, .1, .25]], [{ stand: .7, cheekL: 1, cheekR: 1 }, [.2, .12, .45]],
 ];
 window.renderAt = t => { const [o, cp] = POSES[Math.round(t) % POSES.length]; ham.animate(1.0, o); cam.position.set(...cp); cam.lookAt(0, .06, 0); cam.aspect = W / Hh; cam.updateProjectionMatrix(); r.render(sc, cam); };
 window.ready = true;
