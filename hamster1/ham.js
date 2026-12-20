@@ -17,7 +17,7 @@ function geometry() {
     const cheekW = ss(.25, .08, Math.hypot(ax - .38, y - .62, z - .62)) * .7;
     const ear = ss(.16, .1, Math.hypot(ax - H.ear.c[0], y - H.ear.c[1], (z - H.ear.c[2]) * .6));
     const earIn = ear * ss(0, .5, nz) * ss(.12, .05, Math.hypot(ax - H.ear.c[0], y - H.ear.c[1]));
-    const paw = ss(.1, .03, y) * ss(.2, .45, z);
+    const paw = ss(.07, .02, y) * ss(.16, .07, Math.hypot(ax - H.hind.b[0], (z - H.hind.b[2]) * .8));
     const stripe = ss(.6, .95, Math.sin(x * 7 + y * 2) * .5 + .5) * top * .15;
     c.copy(CREAM).lerp(BACK, clamp(top * .85 + stripe + spk * .05)).lerp(WHITE, clamp(Math.max(belly, muzzle, cheekW)));
     c.lerp(DARKP, ear * (1 - earIn) * .35).lerp(PINK, clamp(earIn * 1.4)).lerp(PINK, clamp(paw * .85));
@@ -133,16 +133,15 @@ export function makeHamster() {
   const armFur = new THREE.MeshPhysicalMaterial({ color: 0xFFF4E6, roughness: .95, sheen: 1, sheenColor: new THREE.Color(0xFFFFFF), sheenRoughness: .5, bumpMap: furBump(), bumpScale: 4 });
   const padM = new THREE.MeshPhysicalMaterial({ color: 0xF6A9B4, roughness: .45, sheen: .6, sheenColor: new THREE.Color(0xFFD0D8) });
   const paws = {};
+  const BC0 = H.body.c, bl = (x, y, z) => new THREE.Vector3(x - BC0[0], y - BC0[1], z - BC0[2]);
   for (const [k, s] of [['L', -1], ['R', 1]]) {
-    const f = b['f' + k], dv = new THREE.Vector3(s * (H.fore.b[0] - H.fore.a[0]), H.fore.b[1] - H.fore.a[1] - .06, H.fore.b[2] - H.fore.a[2] + .06), len = dv.length();
-    const arm = new THREE.Group(); arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.clone().normalize().negate()); f.add(arm);
-    // trục -y của arm = hướng từ vai tới bàn tay
-    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(.072, len * .2, 8, 16), armFur); fore.position.y = -len * .42; fore.scale.set(1, 1, .9); fore.castShadow = true; arm.add(fore);
-    const hand = new THREE.Group(); hand.position.y = -len * .7; arm.add(hand);
+    // vai nằm trong ngực dưới; cẳng tay là capsule nối vai -> bàn tay, luôn hiện (lúc nghỉ bàn tay chống đất phía trước)
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(.088, .2, 8, 16), armFur); fore.castShadow = true; b.body.add(fore);
+    const hand = new THREE.Group(); b.body.add(hand);
     const palm = new THREE.Mesh(new THREE.SphereGeometry(.062, 18, 14), padM); palm.scale.set(1.05, .8, .75); palm.castShadow = true; hand.add(palm);
     for (let i = 0; i < 4; i++) { const a = (i - 1.5) * .42, toe = new THREE.Mesh(new THREE.SphereGeometry(.026, 12, 10), padM); toe.scale.set(.85, 1.3, .85); toe.position.set(Math.sin(a) * .058, -.05 + Math.abs(i - 1.5) * .008, .012 + Math.cos(a) * .012); hand.add(toe); }
-    const cuff = new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 12), armFur); cuff.scale.set(1.05, .7, .95); cuff.position.y = .03; hand.add(cuff);
-    paws[k] = { arm, hand, base: new THREE.Vector3(s * .03, -.15, .02) }; arm.position.copy(paws[k].base);
+    const cuff = new THREE.Mesh(new THREE.SphereGeometry(.072, 16, 12), armFur); cuff.scale.set(1.05, .75, .95); cuff.position.y = .035; hand.add(cuff);
+    paws[k] = { fore, hand, S: bl(s * .22, .26, .5), R: bl(s * .24, .065, .7), M: bl(s * .1, .6, .99), C: bl(-s * .05, .4, .86), Cu: bl(s * .18, .12, .66) };
   }
   // đồ cầm tay: gắn ở giữa hai bàn tay
   const hold = new THREE.Group(); inner.add(hold);
@@ -174,10 +173,11 @@ export function makeHamster() {
         b['ear' + k].rotation.set(-(o.ear || 0) * .5 + puff * .3, 0, s * (tw + curl * .3 - puff * .2));
         // tay: giơ lên miệng (paw), khoanh tay (cross), đi
         const sw = Math.sin(ph + (k === 'L' ? 0 : Math.PI)) * w, raise = Math.max(o['paw' + k] ?? o.paw ?? 0, stand * .35 * (1 - cross));
-        b['f' + k].rotation.set(sw * .9 - raise * 1.25 + cross * .55 - curl * .4, -s * cross * .2, -s * (raise * .3 + cross * .95));
-        paws[k].arm.position.copy(paws[k].base).add(v.set(0, -cross * .04, cross * .16));
-        // lúc nghỉ: tay rút vào lông ngực (không thành "chân thứ 5"); giơ tay/khoanh tay mới hiện
-        const show = ss(.05, .3, Math.max(raise, cross)); paws[k].arm.visible = show > .01; paws[k].arm.scale.setScalar(Math.max(.01, show) * (1 + cross * .05));
+        const P = paws[k], tg = v.copy(P.R).add(new THREE.Vector3(0, Math.max(0, sw) * .07, sw * .1));
+        tg.lerp(P.Cu, curl).lerp(P.C, cross).lerp(P.M, raise);
+        const dir = tg.clone().sub(P.S), d = dir.length(); dir.normalize();
+        P.hand.position.copy(tg); P.hand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().negate());
+        P.fore.position.copy(P.S).addScaledVector(dir, d * .5); P.fore.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); P.fore.scale.set(1, Math.max(.45, d * .85 / .37), .92);
         b['h' + k].rotation.set(-sw * .9 + stand * .8 - curl * .3, 0, 0);
       }
       b.tail.rotation.set(Math.sin(t * 6) * .2 * w, 0, 0);
