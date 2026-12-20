@@ -153,7 +153,7 @@ export function makeSen(scene, o = {}) {
   const sheen = { sheen: .5, sheenColor: new THREE.Color(0xffffff), sheenRoughness: .6 };
   // vật liệu: công sở = sơ mi xanh nhạt + quần vải đen; ở nhà = pijama hồng chấm bi viền trắng
   const topC = home ? 0xF4C3CF : 0xBFD3EE, botC = home ? 0xF4C3CF : 0x25262D;
-  const topT = cloth(topC, [2, 2], home ? { dots: 0xFFFFFF, seed: 4 } : { seed: 7, wrinkle: .27 });
+  const topT = cloth(topC, [2, 2], home ? { dots: 0xFFFFFF, seed: 4 } : { seed: 7, wrinkle: .12 });
   const top = T.mat(topT, { bump: 2.2, extra: { ...sheen, side: DS } }), topArm = T.mat(T.retile(topT, 1, 1.5), { bump: 2.2, extra: sheen });
   const botT = home ? topT : cloth(botC, [2, 3], { seed: 11, wrinkle: .3, N: 190 });
   const pants = T.mat(botT, { bump: 2.4, extra: home ? sheen : { sheen: .8, sheenColor: new THREE.Color(0x8890a8), sheenRoughness: .5 } });
@@ -166,9 +166,9 @@ export function makeSen(scene, o = {}) {
   const sph = (r, sx = 1, sy = 1, sz = 1, a = 24, b = 16) => { const ge = new THREE.SphereGeometry(r, a, b); ge.scale(sx, sy, sz); return ge; };
 
   // ----- thân trên (áo) -----
-  const K = home ? 1.09 : 1;   // đồ ngủ rộng hơn
-  const TR = (home ? [[-.5, .655, .465, 0], [-.3, .65, .46, 0], [.2, .61, .43, 0], [.65, .56, .395, 0], [1.05, .57, .39, .02]] : [[-.2, .5, .36, 0], [.25, .53, .37, 0], [.62, .47, .32, 0], [1.02, .51, .34, .02]])
-    .concat([[1.4, .58 * K, .37 * K, .04], [1.66, .61 * K, .37 * K, .04], [1.88, .65 * K, .33 * K, 0], [2.04, .62 * K, .28 * K, -.02], [2.15, .48, .24, -.03], [2.23, .3, .21, -.03], [2.3, .23, .2, -.03], [2.33, .19, .18, -.03]]);
+  const K = home ? 1.04 : 1;   // đồ ngủ rộng hơn
+  const TR = (home ? [[-.5, .62, .44, 0], [-.3, .615, .435, 0], [.2, .58, .41, 0], [.65, .54, .38, 0], [1.05, .55, .38, .02]] : [[-.2, .5, .36, 0], [.25, .53, .37, 0], [.62, .47, .32, 0], [1.02, .51, .34, .02]])
+    .concat([[1.4, .58 * K, .37 * K, .04], [1.66, .61 * K, .37 * K, .04], [1.86, .66 * K, .33 * K, 0], [2.03, .63 * K, .28 * K, -.02], [2.14, .5, .24, -.03], [2.23, .3, .21, -.03], [2.3, .23, .2, -.03], [2.33, .19, .18, -.03]]);
   const bust = (x, y, fr) => fr > 0 ? fr * (home ? .08 : .11) * Math.exp(-(((Math.abs(x) - .25) / .2) ** 2)) * Math.exp(-(((y - 1.42) / .27) ** 2)) : 0;
   const torso = new THREE.Group(); g.add(torso);
   add(loft(TR, 44, bust, true, !home), top, torso);
@@ -183,11 +183,11 @@ export function makeSen(scene, o = {}) {
   { const pts = [[.2, .06], [.25, .04], [.33, -.05], [.4, -.2]].map(([r, y]) => new THREE.Vector2(r, y));
     const col = add(new THREE.LatheGeometry(pts, 36, .42, Math.PI * 2 - .84), home ? trim : top, torso, [0, 2.3, -.03]); col.scale.set(1, 1, .82);
     if (home) { const pk = add(new RoundedBoxGeometry(.3, .28, .02, 2, .01), top, torso, [.3, 1.05, frontZ(1.05) - .02]); pk.rotation.y = .25; add(new RoundedBoxGeometry(.3, .035, .025, 2, .01), trim, torso, [.3, 1.19, frontZ(1.05) - .015], [0, .25, 0]);
-      const hm = add(loft([[-.52, .66, .47, 0], [-.46, .66, .47, 0]], 44, null, false, false), trim, torso); hm.material.side = DS; } }
+      const hm = add(loft([[-.52, .625, .445, 0], [-.46, .625, .445, 0]], 44, null, false, false), trim, torso); hm.material.side = DS; } }
   // ----- hông (quần) + thắt lưng -----
   const pelvis = new THREE.Group(); g.add(pelvis);
-  const HK = home ? .93 : 1;
-  add(loft([[-.64, .16, .2, 0], [-.55, .46 * HK, .35 * HK, -.01], [-.32, .63 * HK, .43 * HK, -.03], [-.06, .67 * HK, .45 * HK, -.03], [.2, .59, .4, -.01], [.4, .52, .36, 0]], 44, null, true, true), pants, pelvis);
+  const HK = home ? .85 : 1;
+  add(loft([[-.64, .16, .2, 0], [-.55, .46 * HK, .35 * HK, -.01], [-.32, .63 * HK, .43 * HK, -.03], [-.06, .67 * HK, .45 * HK, -.03], [.2, .59 * HK, .4 * HK, -.01], [.4, .52 * HK, .36 * HK, 0]], 44, null, true, true), pants, pelvis);
   if (!home) { const belt = add(loft([[.3, .545, .375, 0], [.42, .52, .36, 0]], 44, null, false, false), PHY({ color: 0x15130f, roughness: .45, clearcoat: .4, side: DS }), pelvis);
     add(new RoundedBoxGeometry(.13, .11, .03, 2, .012), PHY({ color: 0xC9B37A, metalness: .9, roughness: .3 }), pelvis, [0, .36, .385]); }
   // ----- cổ, đầu, mặt, tóc -----
@@ -213,15 +213,15 @@ export function makeSen(scene, o = {}) {
     else { add(sph(.19, 1.15, 1, 1), hairM, head, [0, -.16, -.5]); add(new THREE.TorusGeometry(.1, .03, 8, 18), PHY({ color: 0x1b1b22, roughness: .6 }), head, [0, -.13, -.4], [.25, 0, 0]); } }
   const P = { torso, pelvis, neck, head };
   // ----- tay -----
-  const aU = home ? [.215, .185] : [.195, .16], aL = home ? [.185, .155] : [.158, .125];
+  const aU = home ? [.2, .17] : [.19, .158], aL = home ? [.17, .145] : [.158, .125];
   const arms = [1, -1].map(side => ({   // side +1: bên trái của Sen
-    side, sh: add(sph(aU[0] - .015, 1, 1, 1), topArm),
+    side, sh: add(sph(aU[0], 1, 1, 1), topArm),
     up: add(latheY(limbGeo(aU[0], aU[1], true, true, 1.25), 24), topArm), lo: add(latheY(limbGeo(aL[0], aL[1], true, false, 1.1), 24), topArm),
     cuff: add(new THREE.CylinderGeometry(aL[1] + .012, aL[1] + .018, home ? .07 : .17, 24, 1, true), home ? trim : top), wrist: add(sph(.1, 1, 1.5, .85), skin),
     hand: (() => { const h = skinHandLab(skin, o.handS ?? 4.0, side > 0 ? -1 : 1); g.add(h); return h; })(),
   }));
   // ----- chân -----
-  const lT = home ? [.35, .29] : [.33, .245], lS = home ? [.285, .25] : [.24, .2];
+  const lT = home ? [.33, .265] : [.32, .24], lS = home ? [.265, .235] : [.24, .2];
   const legs = [1, -1].map(side => ({
     side, th: add(latheY(limbGeo(lT[0], lT[1], true, true, LEG[0]), 24), pants), sh: add(latheY(limbGeo(lS[0], lS[1], true, false, LEG[1]), 24), pants),
     hemR: add(new THREE.CylinderGeometry(lS[1] + .012, lS[1] + .016, home ? .07 : .1, 24, 1, true), home ? trim : pants),
@@ -242,7 +242,7 @@ export function makeSen(scene, o = {}) {
       const neckB = chest.clone().addScaledVector(sp, .06).addScaledVector(tF, -.03), headC = neckB.clone().addScaledVector(hdir, .68);
       placeSeg(neck, neckB, neckB.clone().addScaledVector(hdir, .3)); placeBasis(head, headC, hdir, tF.clone().applyAxisAngle(UP, hd[1]));
       arms.forEach((A, i) => {
-        const hq = Q.hands[i], shp = chest.clone().addScaledVector(sp, -.37).addScaledVector(sSide, A.side * .5);
+        const hq = Q.hands[i], shp = chest.clone().addScaledVector(sp, -.47).addScaledVector(sSide, A.side * .5);
         A.sh.position.copy(shp);
         const wr = V(...hq.p), pole = hq.pole ? V(...hq.pole) : Sd.clone().multiplyScalar(A.side * .5).addScaledVector(F, -.8).addScaledVector(UP, -.35);
         const { mid, end } = ik(shp, wr, 1.25, 1.1, pole);
