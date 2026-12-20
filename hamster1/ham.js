@@ -141,20 +141,28 @@ export function makeHamster() {
     g.setAttribute('restPos', p.clone()); g.setAttribute('restN', n.clone()); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('furLen', new THREE.BufferAttribute(fl, 1)); return g;
   }
   const shellGroup = (g, parent) => { const o = new THREE.Group(); for (let i = 0; i <= SHELLS; i++) { const m = new THREE.Mesh(g, shellMats[i]); m.castShadow = i === 0; m.receiveShadow = true; o.add(m); } parent.add(o); return o; };
-  function mkLimb(sc) {
-    const fore = shellGroup(furGeo(new THREE.CapsuleGeometry(.068 * sc, .12 * sc, 8, 16), () => 0), b.body);
-    const hand = new THREE.Group(); hand.scale.setScalar(sc); b.body.add(hand);
-    const ball = shellGroup(furGeo(new THREE.SphereGeometry(.072, 22, 16), (x, y, z) => ss(-.035, -.062, y)), hand); ball.scale.set(1, .85, .92);
-    return { fore, hand, sc };
+  // tay trước = ĐÚNG khối chân sau (capsule thuôn .14 -> .10 như H.hind, lông shell + đế hồng), trục -y từ vai xuống bàn chân
+  const LL = .3;
+  function limbGeo() {
+    const ra = H.hind.ra * .9, rb = H.hind.rb, pts = [];
+    for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i / 10 * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * rb + 1e-4, -LL + Math.sin(a) * rb)); }
+    for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * ra + 1e-4, Math.sin(a) * ra)); }
+    const g = new THREE.LatheGeometry(pts, 24); g.computeVertexNormals();
+    return furGeo(g, (x, y, z) => ss(-LL - rb * .45, -LL - rb * .85, y));
+  }
+  function mkLimb() {
+    const fore = shellGroup(limbGeo(), b.body), hand = new THREE.Group(); b.body.add(hand);
+    return { fore, hand };
   }
   function poseLimb(P, Sh, tg) {
     const dir = tg.clone().sub(Sh), d = dir.length(); dir.normalize();
-    P.hand.position.copy(tg); P.hand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().negate());
-    P.fore.position.copy(Sh).addScaledVector(dir, d * .45); P.fore.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); P.fore.scale.set(1, Math.max(.5, d * .8 / (.26 * P.sc)), .92);
+    P.hand.position.copy(tg);
+    P.fore.position.copy(Sh); P.fore.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); P.fore.scale.set(1, Math.max(.4, d / LL), 1);
   }
+
   const BC0 = H.body.c, bl = (x, y, z) => new THREE.Vector3(x - BC0[0], y - BC0[1], z - BC0[2]);
   for (const [k, s] of [['L', -1], ['R', 1]]) {
-    const { fore, hand } = mkLimb(1);
+    const { fore, hand } = mkLimb();
     paws[k] = { fore, hand, S: bl(s * .22, .26, .5), SM: bl(s * .2, .4, .82), SC: bl(s * .2, .3, .72), R: bl(s * .24, .07, .72), M: bl(s * .13, .5, 1.07), C: bl(-s * .03, .22, .93), Cu: bl(s * .18, .12, .66) };
   }
   // đồ cầm tay: gắn ở giữa hai bàn tay
