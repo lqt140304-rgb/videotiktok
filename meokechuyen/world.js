@@ -159,7 +159,7 @@ export function buildWorld(scene) {
     shadowy(toys); decor.add(toys);
   }
   // dust motes
-  const motes = Array.from({ length: 30 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 5), new THREE.MeshBasicMaterial({ color: 0xFFF2CC, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })); decor.add(m); return m; });
+  const motes = Array.from({ length: 30 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 5), new THREE.MeshBasicMaterial({ color: 0xFFF2CC, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false })); return m; });   // bỏ hạt bụi tròn lơ lửng (người dùng không thích)
 
 
   // ================= bối cảnh chi tiết thêm =================
