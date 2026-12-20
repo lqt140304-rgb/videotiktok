@@ -50,7 +50,7 @@ put(whoosh(tHit - tFall, .6), tFall); put(crash(), tHit)
 # 3 laptop: gõ phím, mèo dẫm phím, tắt máy
 t0, nen, het = W['laptop'][0]['s'], at('laptop', 'nên'), at('laptop', 'hết')
 t = t0
-pass  # không còn tay gõ phím
+while t < nen - .2: put(click(), t, .7 + .3 * rng.random()); t += .07 + rng.random() * .09
 for k in range(5): put(click(), nen + .9 + k * .13, 1.3)
 put(poweroff(), het + .05)
 # 4 ghế ấm
