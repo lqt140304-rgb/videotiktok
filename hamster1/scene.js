@@ -355,7 +355,7 @@ const SHOTS = {
     C.lid.rotation.x = -1.75 * ss(SCN.s18.start, SCN.s18.start + 1.5, t);
     const lb = LN('s18', 1), wake = ss(LN('s18', 0).e - .2, lb.s - .4, t), offer = ss(lb.s - .8, lb.s + .2, t), take = ss(W_('s18', 1, 'đây') - .2, W_('s18', 1, 'đây') + .3, t);
     const seedAt = CW(.02, BED + .055, .2);
-    S(t, { lx: .02, lz: .68, lh: Math.PI, crouch: .3, bend: .35, expr: 'smile', ikR: offer > .01 ? P(CW(.08, C.topY + .2, .14), seedAt.clone().add(V3(0, .025, 0)), eio(offer)) : null, armR: [-.3, 0, .1, -.6, 0], look: [0, -.2, 0] });
+    S(t, { lx: .02, lz: .68, lh: Math.PI, crouch: .3, bend: .35, expr: 'smile', ikR: offer > .01 ? P(CW(.08, C.topY + .07, .12), seedAt.clone().add(V3(0, .025, 0)), eio(offer)) : P(CW(.12, .012, .27), CW(.09, C.topY + .07, .14), eio(ss(lb.s - 2.1, lb.s - .8, t))), look: [0, -.2, 0] });
     senSeed.visible = take < .5 && offer > .05; if (senSeed.visible) senSeed.position.copy(sen.handPos('R')).add(V3(0, .0, 0));
     const stretch = win(t, LN('s18', 0).e - .1, lb.s - .2, .2);
     const hp = [lerp(nestP[0], .0, ss(lb.s - .6, lb.s + .3, t)), lerp(nestP[1], .15, ss(lb.s - .6, lb.s + .3, t))];
