@@ -18,6 +18,7 @@ const POSES = [
   [{ expr: 'happy', props: { mug: 1 }, armL: [-.4, 0, -.2, -1.6, 0] }, [.5, .9, 1.0], [.15, .75, 0]],
   [{ crouch: 1, expr: 'pain', props: { bandaid: 1 }, armL: [-1.2, 0, .3, -.8, 0] }, [1.0, .6, 2.0], [0, .4, 0]],
   [{}, [.45, .25, .7], [0, .04, .05]], [{ outfit: 'office' }, [.45, .25, .7], [0, .04, .05]], [{}, [-.6, .2, .3], [0, .04, .05]], [{ sit: 1 }, [.2, .3, 1.3], [0, .05, .5]],
+  [{ props: { phone: 1 } }, [.55, 1.35, .9], [.02, 1.1, .2]], [{ props: { phone: 1 }, phonePose: 'film' }, [-.5, 1.5, 1.0], [.05, 1.35, .25]], [{ sit: 1, props: { phone: 1 } }, [.6, .9, 1.2], [0, .55, .3]], [{ props: { phone: 1 }, outfit: 'office', walk: 1, ph: 2 }, [1.2, 1.3, 1.6], [0, 1, 0]],
 ];
 window.renderAt = t => { const [o, cp, la] = POSES[Math.round(t) % POSES.length]; sen.animate(1.0, o); ham.animate(1, { x: .35, z: .3 }); cam.position.set(...cp); cam.lookAt(...la); cam.aspect = W / Hh; cam.updateProjectionMatrix(); r.render(sc, cam); };
 window.ready = true;

@@ -177,12 +177,14 @@ function cage(parent) {
   // thanh ngang + mái lưới
   for (const yy of [y0 + .005, y0 + bh * .5, y0 + bh]) { for (const s of [-1, 1]) { mesh(new THREE.CylinderGeometry(.0022, .0022, W, 6), M.metal, 0, yy, s * (D / 2 - .005), g).rotation.z = Math.PI / 2; mesh(new THREE.CylinderGeometry(.0022, .0022, D, 6), M.metal, s * (W / 2 - .005), yy, 0, g).rotation.x = Math.PI / 2; } }
   const top = [], topY = y0 + bh;
+  // NẮP lưới: bản lề ở cạnh sau, mở được để tay thò vào từ trên (không xuyên song)
+  const lid = G(g, 0, topY, -D / 2);
   for (let x = -W / 2 + .01; x <= W / 2 - .01; x += sp) top.push(x);
   const topI = new THREE.InstancedMesh(new THREE.CylinderGeometry(.0012, .0012, D - .01, 6), barMat, top.length);
-  top.forEach((x, i) => { dm.position.set(x, topY, 0); dm.rotation.set(Math.PI / 2, 0, 0); dm.updateMatrix(); topI.setMatrixAt(i, dm.matrix); }); g.add(topI);
-  for (let z = -D / 2 + .05; z < D / 2; z += .08) mesh(new THREE.CylinderGeometry(.0016, .0016, W - .01, 6), M.metal, 0, topY + .001, z, g).rotation.z = Math.PI / 2;
+  top.forEach((x, i) => { dm.position.set(x, 0, D / 2); dm.rotation.set(Math.PI / 2, 0, 0); dm.updateMatrix(); topI.setMatrixAt(i, dm.matrix); }); lid.add(topI);
+  for (let z = -D / 2 + .05; z < D / 2; z += .08) mesh(new THREE.CylinderGeometry(.0016, .0016, W - .01, 6), M.metal, 0, .001, z + D / 2, lid).rotation.z = Math.PI / 2;
   // tay cầm + chốt cửa trên nóc
-  const handle = mesh(new THREE.TorusGeometry(.04, .004, 8, 20, Math.PI), M.metal, 0, topY, 0, g);
+  const handle = mesh(new THREE.TorusGeometry(.04, .004, 8, 20, Math.PI), M.metal, 0, 0, D / 2, lid);
   // NHÀ GỖ (mái nhấc được), cửa hướng +x
   const house = G(g, -.19, bed, -.06), HW = .2, HD = .16, HH = .11;
   const wallsShape = new THREE.Shape(); wallsShape.moveTo(-HD / 2, 0); wallsShape.lineTo(HD / 2, 0); wallsShape.lineTo(HD / 2, HH); wallsShape.lineTo(0, HH + .06); wallsShape.lineTo(-HD / 2, HH); wallsShape.lineTo(-HD / 2, 0);
@@ -242,10 +244,10 @@ function cage(parent) {
     mesh(new THREE.CylinderGeometry(.052, .052, .01, 40), [side, top, top], 0, .005, 0, cuc); }
   cuc.visible = false;
   // tờ giấy nhớ trên nóc
-  const note = mesh(new THREE.PlaneGeometry(.065, .065), new THREE.MeshStandardMaterial({ map: tex(label('1 bên má\nphồng mãi\n→ đi thú y', 256, 256, { bg: '#FFE96B', fg: '#5a3a1a', font: '800 48px "Baloo 2", sans-serif', lh: .22 })), roughness: .8, side: THREE.DoubleSide }), .2, topY + .004, -.12, g);
+  const note = mesh(new THREE.PlaneGeometry(.065, .065), new THREE.MeshStandardMaterial({ map: tex(label('1 bên má\nphồng mãi\n→ đi thú y', 256, 256, { bg: '#FFE96B', fg: '#5a3a1a', font: '800 48px "Baloo 2", sans-serif', lh: .22 })), roughness: .8, side: THREE.DoubleSide }), .2, .004, -.12 + D / 2, lid);
   note.rotation.x = -Math.PI / 2; note.rotation.z = .12; note.visible = false;
   // bảng "Kiểm kê" vẽ tay dựng trong kho
-  return shadowy(g) && { g, house, roof, hoard, piles, apple, appleRot, nest, wheel: wheelSpin, wheelG, bowl, cucumber: cuc, note, stick, W, D, bed, topY, bars: barI };
+  return shadowy(g) && { g, house, roof, hoard, piles, apple, appleRot, nest, wheel: wheelSpin, wheelG, bowl, cucumber: cuc, note, stick, W, D, bed, topY, bars: barI, lid };
 }
 // ================= dựng toàn bộ =================
 export function buildWorld(scene) {

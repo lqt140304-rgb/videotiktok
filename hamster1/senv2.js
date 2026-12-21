@@ -81,8 +81,12 @@ export function makeSen() {
         else { const sw = Math.sin(ph + (side > 0 ? Math.PI : 0)) * w; p = V(side * (.72 + sit * .2), lerp(py - 1.55, .3, sit), pz + sw * .6 + sit * 1.2 + .12); }
         const hold = side < 0 ? (PP.mug || PP.carrier || PP.bandaid) : (PP.phone || PP.seed || PP.note || PP.tissue);
         const out = p.clone().sub(shp); out.y = 0;
-        const f = (o['ik' + k] || o['arm' + k]) ? p.clone().sub(shp).normalize().add(V(0, -.2, 0)).normalize() : V(0, -1, .05).normalize();
-        return { p: p.toArray(), f: f.toArray(), n: [-side * .6, 0, .8], curl: hold ? .75 : (o['grip' + k] ?? .3), th: hold ? .6 : .3 };
+        let f = (o['ik' + k] || o['arm' + k]) ? p.clone().sub(shp).normalize().add(V(0, -.2, 0)).normalize() : V(0, -1, .05).normalize(), n = [-side * .6, 0, .8], curl = hold ? .75 : (o['grip' + k] ?? .3);
+        // cầm điện thoại: tay đưa ra trước ngực (đọc) hoặc giơ ngang mặt (quay phim), lòng bàn tay đỡ máy, ngón không xuyên máy
+        if (k === 'R' && PP.phone && !tg) { const film = o.phonePose === 'film';
+          p = V(.3, film ? chestY + .3 : chestY - .6, chestZ + (film ? 1.45 : 1.05));
+          f = film ? V(-.1, 1, .2).normalize() : V(-.25, .4, 1).normalize(); n = film ? [0, .15, -1] : [0, 1, -.4]; curl = .2; }
+        return { p: p.toArray(), f: f.toArray(), n, curl, th: hold ? .45 : .3 };
       });
       const lk = o.look || [0, 0, 0];
       cur.pose({ pelvis: pel, h: 0, lean, head: [lk[1] * .9 - bend * .2, lk[0]], hands, feet });
@@ -93,7 +97,7 @@ export function makeSen() {
       const hs = 1 / K;
       for (const [grp, A] of [[holdL, cur.arms[1]], [holdR, cur.arms[0]]]) {
         A.hand.updateMatrixWorld(true);
-        const m = A.hand.matrixWorld, pos = V(0, .24, .1).applyMatrix4(m), q = new THREE.Quaternion(); A.hand.getWorldQuaternion(q);
+        const m = A.hand.matrixWorld, pos = V(0, .17, .065).applyMatrix4(m), q = new THREE.Quaternion(); A.hand.getWorldQuaternion(q);
         grp.position.copy(root.worldToLocal(pos)); grp.quaternion.copy(root.quaternion.clone().invert().multiply(q)); grp.scale.setScalar(hs / (o.scale ?? 1));
       }
       root.updateMatrixWorld(true);

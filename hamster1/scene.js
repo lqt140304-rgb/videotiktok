@@ -80,29 +80,43 @@ function show(id, a, sc = 1, extra = '') { const e = OV[id]; e.style.opacity = a
 const popS = (t, t0) => { const x = clamp((t - t0) / .35); return x >= 1 ? 1 : 1 + Math.sin(x * Math.PI) * .25 - (1 - x) * .6 * (1 - x); };
 let ovState = {};
 function ov(id, a, b, t, html, opt = {}) { if (t < a - .3 || t > b + .3) return; const k = win(t, a, b, .2); if (html != null && OV[id].innerHTML !== html) OV[id].innerHTML = html; ovState[id] = [k, opt.pop === false ? 1 : popS(t, a) * (opt.s || 1)]; }
-// phụ đề: cụm ≤ 7 chữ, ngắt ở dấu câu
+// phụ đề: cụm ≤ 4 chữ hiện dần theo lời đọc, một chú hamster nhỏ chạy theo dưới chữ đang đọc
 const CHUNKS = [];
-for (const sc of TL.scenes) for (const l of sc.lines) { let cur = []; l.words.forEach((w, i) => { cur.push(w); const br = /[.,!?…:]$/.test(w.w) && cur.length >= 2 || cur.length >= 7; if (br || i === l.words.length - 1) { CHUNKS.push({ who: l.who, words: cur, s: cur[0].s, e: cur[cur.length - 1].e }); cur = []; } }); }
-for (let i = 0; i < CHUNKS.length; i++) CHUNKS[i].hold = Math.min(CHUNKS[i].e + .45, i + 1 < CHUNKS.length ? CHUNKS[i + 1].s - .02 : 1e9);
+for (const sc of TL.scenes) for (const l of sc.lines) { let cur = []; l.words.forEach((w, i) => { cur.push(w); const br = /[.,!?…:]$/.test(w.w) && cur.length >= 2 || cur.length >= 4; if (br || i === l.words.length - 1) { CHUNKS.push({ who: l.who, words: cur, s: cur[0].s, e: cur[cur.length - 1].e }); cur = []; } }); }
+for (let i = 0; i < CHUNKS.length; i++) CHUNKS[i].hold = Math.min(CHUNKS[i].e + .35, i + 1 < CHUNKS.length ? CHUNKS[i + 1].s - .02 : 1e9);
+// hamster chạy: 2 khung (chân trái/phải) vẽ bằng canvas
+const runnerImgs = [0, 1].map(f => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d');
+  const body = (x, y, rx, ry, col) => { q.fillStyle = col; q.beginPath(); q.ellipse(x, y, rx, ry, 0, 0, 7); q.fill(); };
+  q.lineWidth = 5; q.strokeStyle = '#6B4226';
+  for (const [x, dx] of [[44, f ? -8 : 6], [84, f ? 6 : -8]]) { q.fillStyle = '#F6A3AE'; q.beginPath(); q.ellipse(x + dx, 104, 9, 6, 0, 0, 7); q.fill(); q.stroke(); }
+  body(64, 70, 46, 38, '#F2C27E'); q.beginPath(); q.ellipse(64, 70, 46, 38, 0, 0, 7); q.stroke();
+  body(64, 84, 30, 20, '#FFF6E6');
+  for (const x of [36, 92]) { body(x, 36, 12, 12, '#F2C27E'); q.beginPath(); q.ellipse(x, 36, 12, 12, 0, 0, 7); q.stroke(); body(x, 37, 6, 6, '#F6A3AE'); }
+  body(80, 62, 6, 7, '#2a1a10'); body(82, 59, 2.2, 2.2, '#fff'); body(98, 74, 6, 4, '#F6A3AE'); body(106, 66, 4, 3, '#E88496');
+  body(46, 62, 5.5, 6.5, '#2a1a10'); body(48, 59, 2, 2, '#fff'); body(34, 74, 6, 4, '#F6A3AE');
+  return c.toDataURL(); });
 let subKey = '';
 function subtitles(t) {
-  const c = CHUNKS.find(c => t >= c.s - .08 && t <= c.hold), e = OV.sub;
-  if (!c) { e.style.opacity = 0; return; }
-  const cur = c.words.findIndex(w => t >= w.s && t < w.e);
-  const key = c.s + ':' + cur;
-  if (key !== subKey) {
-    subKey = key; const txt = c.words.map((w, i) => `<span class="w" style="${i > cur && cur >= 0 ? 'opacity:.55' : ''}">${w.w}</span>`).join(' ');
-    if (c.who === 'BB') { e.className = 'ov bb'; e.innerHTML = `<div class="bubble"><div class="who">💭 BÁNH BAO</div><div class="txt">${txt}</div><div class="dot" style="width:4vw;height:4vw;left:12vw;bottom:-5.5vw"></div><div class="dot" style="width:2.4vw;height:2.4vw;left:8vw;bottom:-10vw"></div></div>`; }
-    else { e.className = 'ov sen'; e.innerHTML = `<div class="who">SEN</div><div class="txt">${txt}</div>`; }
-  }
-  const a = clamp((t - c.s + .08) / .12) * (1 - clamp((t - c.hold + .1) / .1));
-  e.style.opacity = a; e.style.transform = `scale(${lerp(.92, 1, clamp((t - c.s + .08) / .15))})`;
+  const c = CHUNKS.find(c => t >= c.s - .08 && t <= c.hold), e = OV.sub, rn = $('runner');
+  if (!c) { e.style.opacity = 0; rn.style.opacity = 0; return; }
+  const key = c.s + c.who;
+  if (key !== subKey) { subKey = key; e.className = 'ov ' + (c.who === 'BB' ? 'bb' : 'sen'); e.innerHTML = `<div class="txt">${c.words.map(w => `<span class="w">${w.w}</span>`).join('')}</div>`; }
+  const sp = e.querySelectorAll('.w');
+  c.words.forEach((w, i) => { const k = clamp((t - w.s + .06) / .14), on = t >= w.s && t < w.e + .05; sp[i].style.opacity = k; sp[i].style.transform = `translateY(${(1 - k) * 1.5}vw) scale(${(.7 + .3 * k) * (on ? 1.08 : 1)})`; });
+  const a = clamp((t - c.s + .08) / .1) * (1 - clamp((t - c.hold + .1) / .1));
+  e.style.opacity = a; e.style.transform = '';
+  // hamster chạy dưới chữ: nội suy giữa tâm các chữ theo thời gian
+  const txt = e.querySelector('.txt'), tb = txt.getBoundingClientRect(), centers = [...sp].map(x => { const r = x.getBoundingClientRect(); return r.left + r.width / 2; });
+  let x = centers[0]; for (let i = 0; i < c.words.length; i++) { const w = c.words[i], nx = i + 1 < c.words.length ? centers[i + 1] : centers[i]; if (t >= w.s) x = lerp(centers[i], nx, clamp((t - w.s) / Math.max(.05, (c.words[i + 1]?.s ?? w.e) - w.s))); }
+  const hop = Math.abs(Math.sin(t * 16)) * innerWidth * .012, sz = innerWidth * .09;
+  rn.src = runnerImgs[Math.floor(t * 8) % 2]; rn.style.opacity = a; rn.style.left = (x - sz / 2) + 'px'; rn.style.top = (tb.bottom + innerWidth * .005 - hop) + 'px';
+  rn.style.transform = c.who === 'BB' ? '' : 'scaleX(1)';
 }
 
 // ---------- trạng thái mặc định mỗi khung ----------
 function resetWorld(t) {
   placeCage(CAGE_AT.table.p, 0);
-  C.roof.position.set(0, 0, 0); C.roof.rotation.set(0, 0, 0);
+  C.roof.position.set(0, 0, 0); C.roof.rotation.set(0, 0, 0); C.lid.rotation.set(0, 0, 0);
   C.apple.visible = t < SCN.s10.start; C.appleRot.visible = t >= SCN.s10.start && t < SCN.s11.start + 1.0;
   C.appleRot.position.set(.01, .006, .035); C.appleRot.rotation.set(0, 0, .1);
   C.note.visible = t >= W_('s06', 1, 'ghi') + .2;
@@ -148,7 +162,7 @@ const SHOTS = {
     const path = [V3(.75, 0, -.95), V3(-.4, 0, -.2), V3(-2.3, 0, .45), V3(-1.2, 0, 1.2), V3(.4, 0, .9), V3(1.3, 0, .1)];
     const curve = new THREE.CatmullRomCurve3(path), uu = clamp(lt / (SCN.s04.end - SCN.s04.start - .1)), p = curve.getPoint(uu), tg = curve.getTangent(uu);
     const stop = win(uu, .36, .46, .05); // dừng lấy balo
-    S(t, { world: 1, x: p.x, z: p.z, h: Math.atan2(tg.x, tg.z), walk: 1.25 * (1 - stop), ph: lt * 11, expr: 'shock', props: { phone: 1, carrier: uu > .42 }, outfit: 'office', armR: [-1.1, .2, .15, -1.3, 0], tired: 0 });
+    S(t, { world: 1, x: p.x, z: p.z, h: Math.atan2(tg.x, tg.z), walk: 1.25 * (1 - stop), ph: lt * 11, expr: 'shock', props: { phone: 1 }, outfit: 'office', tired: 0 });
     const hp = H(t, { lx: 0, lz: .02, stand: .9, cheekL: 1, cheekR: 1, look: [clamp(Math.atan2(p.x - .45, p.z + 1.75) * .6, -.9, .9), -.1, 0] });
     const cp = V3(lerp(2.7, 2.3, u), 1.55, lerp(2.5, 2.7, u)), look = P(V3(.45, .62, -1.5), p.clone().setY(.75), .75);
     return { preset: 'dusk', cam: { p: cp, l: look, f: 52 }, focus: V3(1.4, .5, 0), rad: 3.8 };
@@ -167,8 +181,8 @@ const SHOTS = {
   s06: { size: 'TC→TrC', move: 'đẩy vào Sen ngồi bệt', run(t, lt, u) {
     const th = W_('s06', 0, 'hú'), tn = LN('s06', 1).s, tg = W_('s06', 1, 'ghi');
     const ex = t < th ? 'worried' : t < tn ? 'happy' : 'worried';
-    const reach = win(t, tg - .5, tg + .5, .35), notePos = CW(.2, C.topY + .03, -.12);
-    S(t, { lx: .62, lz: .5, lh: 1.25, sit: 1, expr: ex, props: { phone: 1, note: reach > .05 && t < tg + .1 }, armL: [-.9, .3, .1, -1.1, 0], ikR: reach > .01 ? P(CW(.5, .42, .42), notePos, reach) : null, armR: [-.25, 0, .15, -.4, 0], look: [-.3 * reach, .2 - .3 * reach, 0] });
+    const reach = 0, notePos = CW(.2, C.topY + .03, -.12);
+    S(t, { lx: .62, lz: .5, lh: 1.25, sit: 1, expr: ex, props: { phone: reach < .05, note: reach > .05 && t < tg + .1 }, armL: [-.9, .3, .1, -1.1, 0], ikR: reach > .01 ? P(CW(.5, .42, .42), notePos, reach) : null, armR: [-.25, 0, .15, -.4, 0], look: [-.3 * reach, .2 - .3 * reach, 0] });
     H(t, { lx: .05, lz: .02, lh: .8, cheekL: .3, cheekR: .3, look: [0, -.1, 0] });
     ov('lesson', tn + .6, SCN.s06.end + .3, t, '⚠️ Một bên má phồng mãi,<br>mấy ngày không xẹp <b>→ đi thú y</b>');
     const sp = senHead(), k = eio(u), fd = V3(Math.sin(1.25), 0, Math.cos(1.25)), cp = P(sp.clone().addScaledVector(fd, 2.5).add(V3(0, .45, .7)), sp.clone().addScaledVector(fd, 1.4).add(V3(0, .15, .45)), k);
@@ -204,15 +218,20 @@ const SHOTS = {
       H(t, { lx: sx - .085 - .0, lz: sz + .01, lh: -Math.PI / 2 + .2, walk: drag > 0 && drag < 1 ? .6 : 0, ph: t * 12, mouth: .5, cheekL: .3, cheekR: .3, eye: t < tk ? .5 : 1, look: [0, .1, 0] });
       trail.visible = drag > 0; trail.scale.set(Math.max(.001, .14 - sx), .05, 1); trail.position.set((.14 + sx) / 2, BED + .006, lerp(.06, sz, .5));
     }
-    S(t, { lx: .55, lz: .45, lh: Math.PI + .7, expr: t > LN('s08', 0).s && t < LN('s08', 0).e + .4 ? 'happy' : 'smile', props: { phone: 1 }, armR: [-1.6, .3, .2, -.9, -.3], armL: [-.2, 0, -.1, -.3, 0], look: [0, .5, 0] });
+    S(t, { lx: .55, lz: .45, lh: Math.PI + .7, expr: t > LN('s08', 0).s && t < LN('s08', 0).e + .4 ? 'happy' : 'smile', props: { phone: 1 }, phonePose: 'film', armR: [-1.6, .3, .2, -.9, -.3], armL: [-.2, 0, -.1, -.3, 0], look: [0, .5, 0] });
     const k = eio(u), c = CW(.04, BED, .08);
     return { preset: 'dusk', cam: { p: c.clone().add(V3(.02, lerp(.75, 1.9, k), lerp(.06, .5, k))), l: c, f: lerp(42, 48, k) }, focus: c, rad: 2 };
   } },
   s09: { size: 'TrC', move: 'cẩu lên (từ trong nhà gỗ nhìn ra)', run(t, lt, u) {
     const tx = W_('s09', 0, 'xả'), tv = W_('s09', 0, 'vuốt'), td = W_('s09', 0, 'đếm');
-    const hx = -.19 + .1, enter = eio(clamp(lt / 1.3));
+    // má to quá nên kẹt ở cửa: đi tới (0..t1), lắc lắc đẩy vào (t1..t2), "bụp" lọt vào (t2..t2+.25)
+    const t0 = SCN.s09.start, t1 = t0 + .55, t2 = Math.max(t1 + .9, tv - .45);
+    const stuck = t >= t1 && t < t2, wig = stuck ? Math.sin((t - t1) * 22) : 0, pop = eio(clamp((t - t2) / .25));
+    const hxp = t < t1 ? lerp(.16, -.025, eio(clamp((t - t0) / .55))) : stuck ? -.025 - Math.abs(wig) * .006 : lerp(-.03, -.075, pop);
     const dump = clamp((t - tx) / 1.2), strok = win(t, tv, tx + .9, .2);
-    H(t, { lx: lerp(.14, -.07, enter), lz: -.06, lh: -Math.PI / 2, walk: 1 - ss(.85, 1, enter), ph: t * 12, cheekL: 1 - dump, cheekR: 1 - dump, paw: strok * .75, look: [0, .1, 0], eye: t > td ? .5 : 1, happy: t > td + .3 });
+    H(t, { lx: hxp, lz: -.06, lh: -Math.PI / 2, walk: t < t1 ? 1 : stuck ? .5 : 0, ph: t * (stuck ? 20 : 12), cheekL: 1 - dump, cheekR: 1 - dump, paw: strok * .75, look: [wig * .15, .1, 0], eye: stuck ? .35 : t > td ? .5 : 1, happy: t > td + .3 || stuck });
+    { const sq = t >= t1 && t < t2 + .25 ? (stuck ? .78 + Math.abs(wig) * .06 : lerp(.7, 1, pop)) : 1; ham.root.scale.x *= sq; ham.root.scale.y *= 1 + (1 - sq) * .4; ham.root.scale.z *= 1 + (1 - sq) * .5; ham.root.updateMatrixWorld(true); }
+    if (t > t2 - .05 && t < t2 + .45) { const pf = SPR.puff; pf.visible = true; pf.position.copy(hamHead()).add(V3(0, .05, 0)); pf.scale.setScalar(.045 * popS(t, t2)); }
     // hạt đổ ra
     fall.visible = dump > 0;
     if (dump > 0) { const r = rng(7); const hp = CW(-.07 - .05, BED, -.06); for (let i = 0; i < fallN; i++) { const d0 = r() * .7, k2 = clamp((dump - d0 * .5) / .5), side = r() < .5 ? -1 : 1; const sx = hp.x + (r() - .5) * .05, sz = hp.z + side * .015 + (r() - .5) * .03; dm.position.set(sx + (r() - .5) * .02 * k2, lerp(hp.y + .045, hp.y + .004 + r() * .01, k2 * k2), sz); dm.rotation.set(r() * 3, r() * 3, r() * 3); dm.scale.set(.004, .0025, .008).multiplyScalar(k2 > 0 ? 1 : 0); dm.updateMatrix(); fall.setMatrixAt(i, dm.matrix); } fall.instanceMatrix.needsUpdate = true; }
@@ -236,6 +255,7 @@ const SHOTS = {
     const l0 = LN('s11', 0), l1 = LN('s11', 1), l2 = LN('s11', 2);
     const roofHome = CW(-.19, BED + .14, -.06), roofUp = CW(-.05, BED + .48, .3);
     const lift = ss(l0.s, l0.s + 1.0, t) * (1 - ss(l2.s, l2.s + .8, t));
+    C.lid.rotation.x = -1.75 * ss(SCN.s11.start, l0.s - .1, t) * (1 - ss(l2.s + 1.4, SCN.s11.end, t));
     const grab = ss(l0.s + 1.0, l0.s + 2.0, t), raise = ss(l0.e - .3, l1.s + .3, t), throwK = clamp((t - (l2.s + .5)) / .8);
     const appleHome = CW(.01 - .19, BED + .006, .035 - .06), appleUp = CW(.12, BED + .4, .35);
     const roofW = P(roofHome, roofUp, eio(lift));
@@ -246,7 +266,7 @@ const SHOTS = {
     C.appleRot.visible = throwK < .98 && t < SCN.s11.end; C.appleRot.position.copy(C.hoard.worldToLocal(ap.clone())); C.appleRot.rotation.set(throwK * 8, 0, .1);
     world.bin.lid.rotation.z = win(t, l2.s + .6, l2.s + 1.6, .2) * .9; world.bin.lid.position.x = -world.bin.lid.rotation.z * .1;
     const handR = lift > .02 ? roofW.clone().add(V3(0, .03, 0)) : null, handL = (grab > 0 && throwK < .5) ? ap.clone().add(V3(0, .02, 0)) : null;
-    S(t, { lx: .05, lz: .43, lh: Math.PI, crouch: .9, bend: .35, expr: t < l1.s ? 'smile' : 'smile', props: { tissue: !!handL }, ikR: handR, ikL: handL, look: [0, -.25, 0] });
+    S(t, { lx: .05, lz: .48, lh: Math.PI, crouch: .45, bend: .2, expr: t < l1.s ? 'smile' : 'smile', props: { tissue: !!handL }, ikR: handR, ikL: handL, look: [0, -.25, 0] });
     sen.props.tissue.visible = false;
     const mood = t < l1.s ? 0 : t < l2.s ? 1 : t < W_('s11', 2, 'ừ') ? 2 : 3;
     H(t, { lx: .02, lz: .05, lh: -.4, stand: mood ? .7 : .3, cross: mood === 3 ? 1 : 0, puff: mood === 1 ? .6 : 0, mouth: mood === 1 ? .7 : 0, eye: mood === 2 ? 1.3 : mood === 3 ? .45 : 1, look: [-.4, -.2, 0], cheekL: .1, cheekR: .1 });
@@ -269,9 +289,9 @@ const SHOTS = {
   s13: { size: 'TrC→CC', move: 'đẩy vào nhanh góc thấp → cận cú cắn (cận 2) → kéo ra', run(t, lt, u) {
     const tb = LN('s13', 1).s, ta = LN('s13', 2).s;
     const reach = ss(SCN.s13.start, tb - .1, t), yank = ss(ta, ta + .25, t);
-    const hamP = CW(nestP[0], BED, nestP[1]);
+    const hamP = CW(nestP[0], BED, nestP[1]); C.lid.rotation.x = -1.75;
     const target = P(CW(nestP[0] - .02, BED + .35, nestP[1] + .1), CW(nestP[0] - .03, BED + .07, nestP[1] + .03), eio(reach)).add(V3(0, yank * .25, 0));
-    S(t, { lx: nestP[0] - .16, lz: .44, lh: Math.PI + .15, crouch: .9, bend: .45, expr: t > ta ? 'pain' : 'smile', ikL: target, wristL: .6, look: [0, -.4, 0] });
+    S(t, { lx: nestP[0] - .16, lz: .5, lh: Math.PI + .15, crouch: .45, bend: .2, expr: t > ta ? 'pain' : 'smile', ikL: target, wristL: .6, look: [0, -.4, 0] });
     const st = ss(tb - .05, tb + .1, t);
     H(t, { lx: nestP[0], lz: nestP[1], lh: -.9 * st + .5 * (1 - st), curl: 1 - st, sleep: st < .5, puff: st * (1 - ss(ta + .6, ta + 1.4, t)), eye: 1.3, mouth: st * (1 - yank * .5), stand: st * .35, look: [.3, -.4 * st, 0] });
     if (st > .3 && t < ta + .8) { const b = SPR.bang; b.visible = true; b.position.copy(hamHead()).add(V3(.05, .06, .02)); b.scale.setScalar(.05 * popS(t, tb)); }
@@ -319,27 +339,23 @@ const SHOTS = {
       ham.root.visible = false;
       return { preset: 'night', cam: { p: V3(lerp(5.0, 5.35, k), lerp(2.55, 2.25, k), lerp(.55, .2, k)), l: V3(6.55, .45, -2.0), f: 48 }, focus: V3(6.5, .5, -2), rad: 3 };
     }
-    // sáng hôm sau: bê lồng ra góc yên tĩnh
-    const k = clamp((t - tm) / (SCN.s16.end - tm - .6)), a = V3(.45, 0, -1.2), b = V3(-2.62, 0, .95);
-    const path = new THREE.CatmullRomCurve3([a, V3(-.6, 0, -.4), V3(-1.9, 0, .7), b]), e = eio(k), p = path.getPoint(e), tg = path.getTangent(e);
-    const hdg = lerp(Math.atan2(tg.x, tg.z), -Math.PI / 2, ss(.85, 1, k));
-    const fwd = V3(Math.sin(hdg), 0, Math.cos(hdg)), place = ss(.9, 1, k);
-    const carryP = p.clone().addScaledVector(fwd, .36).setY(lerp(.62, .5, place));
-    if (k < .999) placeCage(P(carryP, CAGE_AT.cab.p, place), lerp(hdg + Math.PI / 2, CAGE_AT.cab.r, place)); else placeCage(CAGE_AT.cab.p, CAGE_AT.cab.r);
-    const side = V3(Math.cos(hdg), 0, -Math.sin(hdg));
-    S(t, { world: 1, x: p.x, z: p.z, h: hdg, walk: (1 - ss(.85, 1, k)) * .7, ph: (t - tm) * 7, tired: 1, expr: 'sleepy', ikL: CW(-.33, .2, 0), ikR: CW(.33, .2, 0), bend: .1, look: [0, .1, 0] });
+    // sáng hôm sau: lồng đã ở góc mới yên tĩnh; Sen mắt thâm cầm cốc cà phê đứng ngắm (không bê lồng để khỏi xuyên)
+    const k = clamp((t - tm) / (SCN.s16.end - tm));
+    placeCage(CAGE_AT.cab.p, CAGE_AT.cab.r);
+    const p = S(t, { lx: .45, lz: .75, lh: Math.PI + .45, tired: 1, expr: 'sleepy', props: { mug: 1 }, armL: [-.45, .1, .15, -1.75, 0], look: [0, .25, 0] });
     H(t, { lx: nestP[0], lz: nestP[1], lh: .6, curl: 1, sleep: true });
     ov('lesson', W_('s16', 1, 'yên') - .1, SCN.s16.end + .3, t, '🏠 Đặt lồng chỗ <b>yên tĩnh</b>,<br>tránh <b>nắng chiếu thẳng</b>');
     world.clock.set(7, 30);
-    const cp = p.clone().add(V3(1.2, 1.45, 2.1)), l = p.clone().setY(.65);
-    return { preset: 'morning', cam: { p: cp, l, f: 50 }, focus: p.clone().setY(.5), rad: 3 };
+    const cg = CAGE_AT.cab.p.clone(), ek = eio(k), l = P(p.clone().setY(1.0), cg.clone().add(V3(0, .15, 0)), .5);
+    return { preset: 'morning', cam: { p: l.clone().add(V3(lerp(2.9, 2.3, ek), lerp(.55, .45, ek), lerp(.9, 1.7, ek))), l: l.clone().add(V3(0, .1, 0)), f: 46 }, focus: l, rad: 3 };
   } },
   s17: { size: 'TC/TrC (chia đôi)', move: 'trượt ngang cả hai nửa', split: true, run(t, lt, u) { return null; } },
   s18: { size: 'TrC→CC', move: 'đẩy vào rất chậm → cận tay đưa hạt (cận 3)', run(t, lt, u) {
     placeCage(CAGE_AT.cab.p, CAGE_AT.cab.r);
+    C.lid.rotation.x = -1.75 * ss(SCN.s18.start, SCN.s18.start + 1.5, t);
     const lb = LN('s18', 1), wake = ss(LN('s18', 0).e - .2, lb.s - .4, t), offer = ss(lb.s - .8, lb.s + .2, t), take = ss(W_('s18', 1, 'đây') - .2, W_('s18', 1, 'đây') + .3, t);
     const seedAt = CW(.02, BED + .055, .2);
-    S(t, { lx: .02, lz: .5, lh: Math.PI, crouch: .85, bend: .25, expr: 'smile', ikR: offer > .01 ? P(CW(.15, .2, .55), seedAt.clone().add(V3(0, .01, 0)), eio(offer)).add(cageDir(.05)) : null, armR: [-.3, 0, .1, -.6, 0], look: [0, -.2, 0] });
+    S(t, { lx: .02, lz: .68, lh: Math.PI, crouch: .3, bend: .35, expr: 'smile', ikR: offer > .01 ? P(CW(.08, C.topY + .2, .14), seedAt.clone().add(V3(0, .025, 0)), eio(offer)) : null, armR: [-.3, 0, .1, -.6, 0], look: [0, -.2, 0] });
     senSeed.visible = take < .5 && offer > .05; if (senSeed.visible) senSeed.position.copy(sen.handPos('R')).add(V3(0, .0, 0));
     const stretch = win(t, LN('s18', 0).e - .1, lb.s - .2, .2);
     const hp = [lerp(nestP[0], .0, ss(lb.s - .6, lb.s + .3, t)), lerp(nestP[1], .15, ss(lb.s - .6, lb.s + .3, t))];
@@ -436,7 +452,7 @@ window.SFX = [
   ['pop', W_('s01', 0, 'chở')], ['whoosh', SCN.s04.start + .1], ['xray', W_('s05', 0, 'túi')],
   ['paper', W_('s06', 1, 'ghi')], ['pop', W_('s06', 1, 'ghi') + .7],
   ...[W_('s07', 0, 'nhét', 0), W_('s07', 0, 'nhét', 1), W_('s07', 0, 'nhét', 1, true), W_('s07', 0, 'nhét', 2), W_('s07', 0, 'nhét', 2, true) + .2].map(x => ['stuff', x]),
-  ['tenten', W_('s08', 1, 'kéo', 0, true) + .25], ['seeds', W_('s09', 0, 'xả')], ['pop', W_('s09', 0, 'đếm')],
+  ['tenten', W_('s08', 1, 'kéo', 0, true) + .25], ['plop', Math.max(SCN.s09.start + 1.45, W_('s09', 0, 'vuốt') - .45)], ['seeds', W_('s09', 0, 'xả')], ['pop', W_('s09', 0, 'đếm')],
   ['sniff', SCN.s10.start + .2], ['lid', LN('s11', 2).s + .6], ['plop', LN('s11', 2).s + 1.25],
   ['knock', W_('s12', 0, 'dậy')], ['knock', W_('s12', 0, 'chơi')], ['knock', W_('s12', 0, 'nào')],
   ['bite', LN('s13', 1).s], ['pop', W_('s14', 1, 'hamster')],

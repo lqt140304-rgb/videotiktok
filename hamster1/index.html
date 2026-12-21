@@ -8,17 +8,12 @@ html,body{margin:0;background:#000;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
 .ov{position:absolute;opacity:0;will-change:transform,opacity}
 /* phụ đề */
-#sub{left:5vw;right:5vw;top:63vh;text-align:center}
-#sub .who{display:inline-block;font-family:"Be Vietnam Pro";font-size:3.1vw;padding:.4vh 2.4vw;border-radius:99px;margin-bottom:.8vh;letter-spacing:.05em}
-#sub .txt{font-size:6.6vw;line-height:1.12;paint-order:stroke fill}
-#sub.sen .who{background:#FF7FA3;color:#fff}
-#sub.sen .txt{color:#fff;-webkit-text-stroke:1.3vw #F06292;text-shadow:0 .6vw 0 #C2185B}
-#sub.bb .bubble{position:relative;display:inline-block;background:rgba(255,250,236,.93);border:.7vw solid #8B5E3C;border-radius:9vw;padding:1.6vh 4.5vw 1.8vh}
-#sub.bb .who{background:#8B5E3C;color:#FFE9B8}
-#sub.bb .txt{color:#FFD66B;-webkit-text-stroke:1.25vw #6B4226;text-shadow:0 .5vw 0 #4a2c18}
-#sub.bb .dot{position:absolute;border-radius:50%;background:rgba(255,250,236,.93);border:.6vw solid #8B5E3C}
-#sub .w{transition:none}
-#sub .w.on{color:#fff8;}
+#sub{left:4vw;right:4vw;top:66vh;text-align:center}
+#sub .txt{font-size:8.2vw;line-height:1.1;paint-order:stroke fill;white-space:nowrap;position:relative;display:inline-block}
+#sub .w{display:inline-block;margin:0 .9vw;transform-origin:50% 80%}
+#sub.sen .txt{color:#fff;-webkit-text-stroke:1.5vw #F06292;text-shadow:0 .7vw 0 #C2185B}
+#sub.bb .txt{color:#FFE08A;-webkit-text-stroke:1.5vw #6B4226;text-shadow:0 .7vw 0 #4a2c18}
+#runner{position:absolute;width:9vw;height:9vw;left:0;top:0;pointer-events:none;opacity:0}
 /* nhãn bài học */
 .lesson{left:50%;top:14vh;transform:translateX(-50%);background:#FFE45C;color:#4a2c10;font-size:5vw;line-height:1.15;padding:1.4vh 4.5vw;border-radius:3vw;box-shadow:0 1vw 0 #C9A227,0 2vw 4vw rgba(0,0,0,.25);text-align:center;width:max-content;max-width:86vw;font-family:"Be Vietnam Pro"}
 .lesson b{color:#C2410C}
@@ -46,7 +41,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="board" class="ov"><h3>📋 Kiểm kê</h3><div>🌻 Hướng dương ✓</div><div>🌽 Ngô ✓</div><div>🌾 Kê ✓</div><div id="bApple">🍎 1 lát táo</div><div id="bPlus" style="color:#C2410C"></div></div>
 <div id="cta" class="ov">Hamster nhà cậu giấu đồ<br>ở đâu kỳ lạ nhất?<br>Kể tớ nghe! 👇</div>
 <div id="next" class="ov">Tập sau: chuyện cái răng 🦷</div>
-<div id="sub" class="ov"></div>
+<div id="sub" class="ov"></div><img id="runner">
 <div id="disc" class="ov">Mỗi bé mỗi khác, hỏi bác sĩ thú y khi cần.</div>
 <div id="fade"></div>
 </div>
